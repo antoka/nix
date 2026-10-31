@@ -94,7 +94,7 @@
     qimgv
     brightnessctl
     plexamp
-    protonvpn-gui
+    proton-vpn
     obsidian
     vscode
     signal-desktop
