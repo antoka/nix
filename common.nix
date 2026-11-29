@@ -111,6 +111,8 @@
     devenv
     steam
     gamescope
+    fastfetch
+    gvfs
   ];
 
   fonts.packages = with pkgs; [
