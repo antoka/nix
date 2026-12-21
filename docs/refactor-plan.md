@@ -1,0 +1,477 @@
+# Nix config maintenance plan
+
+Created: 2026-12-21
+Repo: `/home/antoka/.config/nix` (also `/etc/nixos` symlink)
+Repo remote: `origin` = `git@github.com:antoka/nix.git`
+Umbrella issue: #1 (https://github.com/antoka/nix/issues/1)
+Phase 1 PR: #2 (https://github.com/antoka/nix/pull/2)
+Default branch: `main` (stays at the last configuration verified on both machines)
+Workflow: one branch + draft PR per phase (see "GitHub workflow" below), one commit per step
+Current machine: `desktop` (root UUID `3b4706a7-…` matches `hosts/desktop/hardware-configuration.nix`)
+
+This file is the source of truth for progress. It lives in the repo as
+`docs/refactor-plan.md` after Step 0 so progress is available on both desktop and laptop.
+Tick the step box and update the status log when a step is done, then commit + push to the
+current phase branch.
+
+Legend: `[ ]` todo · `[~]` in progress · `[x]` done
+Runtime tests: `D` = tested on desktop, `L` = tested on laptop. Mark `L` pending if not on laptop.
+
+---
+
+## Ground rules
+
+1. **One step = one commit** (plus the tracker update in the same commit).
+2. **Before starting a session:**
+   ```bash
+   cd /home/antoka/.config/nix
+   git status
+   git fetch origin
+   # on an existing phase branch:
+   git switch <phase-branch> && git pull --ff-only
+   # starting a new phase (previous phase merged to main):
+   git switch main && git pull --ff-only && git switch -c <phase-branch>
+   ```
+3. **Every step must pass at least:**
+   ```bash
+   nix build --no-link .#nixosConfigurations.desktop.config.system.build.toplevel
+   nix build --no-link .#nixosConfigurations.laptop.config.system.build.toplevel
+   ```
+   Add `nix flake check` once the formatter/checks are in place (Step 1+).
+4. **Runtime test on desktop (for behaviour changes):**
+   ```bash
+   sudo nixos-rebuild switch --flake .#desktop
+   ```
+   After Step 6 fixes `networking.hostName` (`desktop` / `laptop`), `nixos-rebuild-ng`
+   automatically picks `nixosConfigurations.<current-hostname>` when no `#attr` is given,
+   so `sudo nixos-rebuild switch --flake .` (or `--flake /etc/nixos`) works on both hosts.
+   Until Step 6 has been switched on a machine its hostname is still `nixos`, so keep
+   passing `#desktop` / `#laptop` explicitly.
+   For anything touching display manager / greeter / session startup, prefer:
+   ```bash
+   sudo nixos-rebuild boot --flake .#desktop
+   # reboot at a convenient time; old generation remains in boot menu
+   ```
+   Rollback: `sudo nixos-rebuild switch --rollback` or pick previous generation at boot.
+5. **Laptop runtime test** is done when on the laptop:
+   ```bash
+   sudo nixos-rebuild switch --flake .#laptop
+   ```
+   If not on the laptop, mark `L pending` in the status log; never skip the
+   `nix build` evaluation check above.
+6. **Commit + push after each verified step (to the phase branch, never directly to `main`):**
+   ```bash
+   git add -A
+   git commit -m "<type>: <summary>"
+   git push -u origin HEAD
+   ```
+   Conventional prefixes: `chore`, `docs`, `refactor`, `fix`, `feat`.
+7. **Merge a phase PR only after its steps are tested on both desktop and laptop**
+   (or you explicitly accept and record any `L pending` item). Use **merge commit** or
+   **rebase merge** so the per-step commits are preserved — do not squash.
+   After merging: `git switch main && git pull --ff-only`, delete the branch (local + remote),
+   and start the next phase branch from updated `main`.
+8. Keep secrets out of git. `smb-secrets` is currently gitignored and never committed.
+9. Pause/resume rule: update the checklist and write the next action at the bottom of
+   this file before stopping for the day.
+
+---
+
+## GitHub workflow (phases)
+
+- **One umbrella issue** tracks the overall effort and links `docs/refactor-plan.md`:
+  ```bash
+  gh issue create --title "Nix config maintenance refactor" \
+    --body "Tracking docs/refactor-plan.md. Close when all phases are merged."
+  ```
+  The detailed checklist stays in the MD file (single source of truth); the issue is for
+  visibility and PR linking (`Closes #<n>` on the final phase PR).
+- **One branch + draft PR per phase**, created from updated `main`:
+  ```bash
+  gh pr create --draft --base main --head <phase-branch> \
+    --title "<phase title>" --body "Tracks the checklist in docs/refactor-plan.md."
+  ```
+- One commit per step pushed to the phase branch after local verification. Keep the PR
+  draft while work is in progress; mark ready when desktop + laptop checks are complete.
+- Do not merge with unverified steps unless explicitly noted in the PR/status log.
+- Optional later improvement: GitHub Actions workflow to evaluate/build both hosts on PRs
+  (could be a follow-up phase after Step 22).
+
+| Phase | Steps | Branch | PR title | Merge when |
+|-------|-------|--------|----------|------------|
+| 1 | 0–5 | `refactor/phase-1-cleanup` | `chore: phase 1 - tooling, cleanup and niri config` | all steps build + desktop runtime checked; laptop build checked |
+| 2 | 6–10 | `refactor/phase-2-structure` | `refactor: phase 2 - host and home structure, noctalia` | both hosts switched/verified (especially hostnames) |
+| 3 | 11–15 | `refactor/phase-3-packages` | `refactor: phase 3 - package ownership, gaming desktop-only, XWayland` | desktop apps + Steam tested; laptop confirms no gaming packages |
+| 4 | 16–19 | `refactor/phase-4-maintenance` | `refactor: phase 4 - truenas, secrets, opencode, GC` | mounts work on both; secret moved; opencode version checked |
+| 5 | 20–22 | `refactor/phase-5-upgrade` | `chore: phase 5 - docs, lock refresh, 26.11 upgrade` | both hosts rebooted cleanly on 26.11 |
+| Optional | 23 | `refactor/optional-followups` (or one branch per item) | chosen per item | depends on item |
+
+When a phase merges, update the issue and the status log with the PR number/merge commit.
+
+---
+
+## Plan overview
+
+| Phase | # | Step | Risk | Desktop test | Laptop test | Commit prefix |
+|-------|---|------|------|--------------|-------------|---------------|
+| 1 | 0 | Baseline + commit this tracker | none | build | build | `docs` |
+| 1 | 1 | Add formatter + format all Nix files | low | build | build | `chore` |
+| 1 | 2 | No-behaviour cleanups (comments, dead options, args) | none | build | build | `chore` |
+| 1 | 3 | Remove stale packages/env (`mako`, `fuzzel`, `QS_ICON_THEME`) | low | switch + UI check | build | `chore` |
+| 1 | 4 | Move niri config to `home/niri/config.kdl` | low | switch + reload | build | `refactor` |
+| 1 | 5 | Prune stale niri template bits | low | validate + switch | build | `chore` |
+| 2 | 6 | Per-host modules + fix hostnames | low | switch + hostnamectl | switch | `fix` |
+| 2 | 7 | De-duplicate `flake.nix` with `mkHost` | medium | build + switch | build | `refactor` |
+| 2 | 8 | Split `home.nix` into modules | low | build + switch | build | `refactor` |
+| 2 | 9 | Convert noctalia to Home Manager module + prune theme keys | low | switch + shell check | build | `refactor` |
+| 2 | 10 | Run noctalia as systemd user service | low | switch + ps check | build | `feat` |
+| 3 | 11 | Dedupe HM/system packages; move common user apps to HM | medium | switch + launch apps | build | `refactor` |
+| 3 | 12 | Host-specific packages/services; gaming -> desktop only | medium | switch | switch | `refactor` |
+| 3 | 13 | `programs.steam.enable` on desktop + Steam test | medium | launch Steam | build | `fix` |
+| 3 | 14 | Add XWayland support (`xwayland-satellite`) | medium | X11 app test | switch | `fix` |
+| 3 | 15 | GTK cursor/theme consistency (`home.pointerCursor`) | low | cursor check | build | `feat` |
+| 4 | 16 | Refactor TrueNAS shares module | low | mount check | build | `refactor` |
+| 4 | 17 | Move SMB secret out of repo path | medium | mount check | switch | `fix` |
+| 4 | 18 | Clean up opencode subflake | low | `opencode --version` | build | `refactor` |
+| 4 | 19 | Nix GC + store optimisation | low | timer check | build | `chore` |
+| 5 | 20 | README + build/switch docs | none | n/a | n/a | `docs` |
+| 5 | 21 | Refresh flake lock (stay on 26.05) | medium | switch | switch | `chore` |
+| 5 | 22 | Upgrade to NixOS/HM 26.11 | high | switch + reboot | switch | `chore` |
+| Opt | 23 | Optional decisions (locale, firewall comment, services) | low | as needed | as needed | `chore` |
+
+---
+
+## Detailed steps
+
+### Step 0 — Baseline + tracker (+ start Phase 1 branch/issue/PR)
+- **Status:** `[x]`
+- **Branch:** `refactor/phase-1-cleanup` (from up-to-date `main`)
+- **Change:** verify clean tree and push state; create umbrella GitHub issue; create phase 1 branch; copy this plan to `docs/refactor-plan.md`.
+  ```bash
+  gh issue create --title "Nix config maintenance refactor" \
+    --body "Tracking docs/refactor-plan.md. Close when all phases are merged."
+  git switch main && git pull --ff-only
+  git switch -c refactor/phase-1-cleanup
+  mkdir -p docs && cp /home/antoka/.opencode/plan/nix-config-refactor-plan.md docs/refactor-plan.md
+  ```
+- **Verify:**
+  ```bash
+  git status
+  nix build --no-link .#nixosConfigurations.desktop.config.system.build.toplevel
+  nix build --no-link .#nixosConfigurations.laptop.config.system.build.toplevel
+  ```
+- **Commit:** `docs: add maintenance plan and progress tracker`
+- **Push:** `git push -u origin refactor/phase-1-cleanup`; then open draft PR (Phase 1).
+- **Notes:** No config changes in this step. Record issue/PR number in the status log.
+- **Result:** `[x] D` `[x] L` (build only; desktop + laptop `toplevel` built)
+
+### Step 1 — Formatter + formatting
+- **Status:** `[ ]`
+- **Change:**
+  - Add `formatter` output to `flake.nix` (e.g. `nixfmt-rfc-style` / `nixfmt` package available in pinned nixpkgs).
+  - Add `.editorconfig` if desired.
+  - Run `nix fmt` and commit formatting-only changes (fixes mixed tabs/spaces in `flake.nix`).
+- **Verify:**
+  ```bash
+  nix fmt -- --check .   # or nix fmt then git diff --exit-code
+  nix flake check
+  ```
+  plus both `nix build` commands.
+- **Commit:** `chore: add nix formatter and format files`
+- **Notes:** Keep formatting diff separate from semantic changes.
+- **Result:** `[ ] D` `[ ] L`
+
+### Step 2 — No-behaviour cleanups
+- **Status:** `[ ]`
+- **Change:**
+  - Remove generated/template comment blocks from `common.nix` (keep useful comments).
+  - Remove `systemd.tpm2.enable = false;` (`common.nix:17`; default is false).
+  - Remove empty `users.users.antoka.packages = with pkgs; [];` (`common.nix:69`).
+  - Update flake `description = "A simple flake"` to something meaningful.
+  - Drop unused function args where obvious (`config` in `common.nix`, `config` in `truenas-shares.nix`, `config` in `home.nix`; revisit `pkgs` in `noctalia.nix` in Step 9).
+  - Remove the commented-out duplicate SMB share block (`truenas-shares.nix:7-13`)? Keep TrueNAS refactor in Step 16 if you want smaller diffs; either is fine, prefer leaving for Step 16.
+- **Verify:** both `nix build` commands; `nix flake check`.
+- **Commit:** `chore: remove dead config and template comments`
+- **Result:** `[ ] D` `[ ] L`
+
+### Step 3 — Remove stale runtime leftovers
+- **Status:** `[ ]`
+- **Change:**
+  - Remove `mako` and `fuzzel` from `common.nix` (unused: launcher/notifications come from noctalia).
+  - Remove `environment.variables.QS_ICON_THEME = "Tela";` (not referenced by noctalia v5; icon theme is set in HM GTK config).
+- **Verify:**
+  - Both `nix build` commands.
+  - Desktop: `sudo nixos-rebuild switch --flake .#desktop`.
+  - Check `Mod+D` opens launcher, a test notification appears (`notify-send test`), no missing-command errors in logs.
+- **Commit:** `chore: drop unused mako, fuzzel and legacy icon env var`
+- **Result:** `[ ] D` `[ ] L`
+
+### Step 4 — Extract niri config to a standalone file
+- **Status:** `[ ]`
+- **Change:**
+  - Create `home/niri/config.kdl` containing the exact current niri config from `home.nix:28-383`.
+  - Replace inline `.text = ''…''` with `xdg.configFile."niri/config.kdl".source = ./niri/config.kdl;` (adjust relative path based on module location).
+- **Verify:**
+  - `niri validate -c home/niri/config.kdl` (or run on resulting config).
+  - Both `nix build` commands; desktop switch; `niri msg version` / session still running, config active.
+- **Commit:** `refactor: move niri config to standalone kdl file`
+- **Result:** `[ ] D` `[ ] L`
+
+### Step 5 — Prune stale niri template content
+- **Status:** `[ ]`
+- **Change:**
+  - Remove WezTerm window-rule (`match app-id=r#"^org\.wezfurlong\.wezterm$"#`).
+  - Remove the `pkill orca || exec orca` example bind if unused.
+  - Remove commented-out `playerctl` / old example binds and trim noise comments.
+- **Verify:** `niri validate -c home/niri/config.kdl`; both `nix build`; desktop switch/reload; hotkeys still work, screenshot bind works.
+- **Commit:** `chore: prune stale niri template rules and comments`
+- **Result:** `[ ] D` `[ ] L`
+
+### Step 6 — Per-host modules + correct hostnames (start Phase 2)
+- **Status:** `[ ]`
+- **Branch:** merge Phase 1 PR first; then from updated `main`: `git switch -c refactor/phase-2-structure`; open draft PR.
+- **Change:**
+  - Create `hosts/desktop/default.nix` and `hosts/laptop/default.nix`:
+    - import `./hardware-configuration.nix`
+    - set `networking.hostName = "desktop"` / `"laptop"`.
+  - Remove `networking.hostName = "nixos";` from `common.nix`.
+  - Update `flake.nix` host module lists to include `./hosts/<name>` and drop direct hardware imports.
+- **Verify:**
+  - Both `nix build` commands.
+  - Desktop: `sudo nixos-rebuild switch --flake .#desktop` (explicit `#desktop` needed once because current hostname is still `nixos`), then `hostnamectl` shows `desktop`.
+  - After that, verify `sudo nixos-rebuild switch --flake .` works without `#desktop` (hostname auto-selection).
+  - Laptop: when available run `sudo nixos-rebuild switch --flake .#laptop` once, verify `hostnamectl` shows `laptop` and then `--flake .` without attr works; otherwise mark `L pending`.
+- **Commit:** `fix: give each host a distinct hostname via host modules`
+- **Result:** `[ ] D` `[ ] L`
+
+### Step 7 — De-duplicate host definitions in `flake.nix`
+- **Status:** `[ ]`
+- **Change:**
+  - Add a `mkHost` helper in `flake.nix` to build `nixosConfigurations.desktop` and `.laptop` with shared modules + `./hosts/<name>`.
+  - Move shared HM wiring (`home-manager.useGlobalPkgs`, `useUserPackages`, `users.antoka = import ./home.nix`) into one shared module/place.
+  - Keep behaviour identical; move the opencode install to Step 11/12 (still only desktop until then) or keep it inline temporarily.
+- **Verify:** both `nix build`; `git diff` carefully; desktop `switch` (should be a no-op change).
+- **Commit:** `refactor: deduplicate host definitions with mkHost`
+- **Result:** `[ ] D` `[ ] L`
+
+### Step 8 — Split `home.nix` into modules
+- **Status:** `[ ]`
+- **Change:**
+  - Create `home/default.nix` importing `home/niri.nix`, `home/gtk.nix`, `home/git.nix`, `home/vim.nix`, `home/alacritty.nix`, `home/packages.nix` (packages can stay in default initially).
+  - `flake.nix` HM entry imports `./home` instead of `./home.nix`.
+  - Move existing blocks verbatim; no behaviour change.
+- **Verify:** both `nix build`; desktop switch; launch alacritty/niri shortcuts still work; HM config same.
+- **Commit:** `refactor: split home configuration into modules`
+- **Result:** `[ ] D` `[ ] L`
+
+### Step 9 — Convert noctalia to a Home Manager module
+- **Status:** `[ ]`
+- **Change:**
+  - Turn `modules/noctalia.nix` into a Home Manager module:
+    ```nix
+    { inputs, ... }: {
+      imports = [ inputs.noctalia.homeModules.default ];
+      programs.noctalia = { enable = true; settings = { ... }; };
+    }
+    ```
+  - Import it from `home/default.nix` (or shared HM imports).
+  - Remove `home-manager.users.antoka = ...` wrapper and unused `pkgs` arg.
+  - Prune inactive theme keys: with `source = "community"`, drop `builtin` and `wallpaper_scheme` unless intentionally switching source later.
+- **Verify:** both `nix build`; desktop switch; noctalia bar/launcher/settings still work; config file validates at build (`checkConfig`).
+- **Commit:** `refactor: configure noctalia as a home-manager module`
+- **Result:** `[ ] D` `[ ] L`
+
+### Step 10 — Run noctalia as a systemd user service
+- **Status:** `[ ]`
+- **Change:**
+  - Set `programs.noctalia.systemd.enable = true;`.
+  - Remove `spawn-at-startup "noctalia"` from `home/niri/config.kdl`.
+- **Verify:**
+  - Both `nix build`; desktop switch (session restart/reboot).
+  - `systemctl --user status noctalia` active; `pgrep -a noctalia` shows exactly one instance.
+  - Bar/launcher/notifications work.
+- **Commit:** `feat: manage noctalia with a systemd user service`
+- **Result:** `[ ] D` `[ ] L`
+
+### Step 11 — Dedupe packages and move common user apps to HM (start Phase 3)
+- **Status:** `[ ]`
+- **Branch:** merge Phase 2 PR first; then from updated `main`: `git switch -c refactor/phase-3-packages`; open draft PR.
+- **Change:**
+  - Remove duplicates from `environment.systemPackages` that HM installs: `vim`, `git`, `alacritty`.
+  - Move common user applications from `common.nix` to `home.packages` (new `home/packages.nix`): firefox, nemo-with-extensions, keepassxc, qimgv, plexamp, proton-vpn, obsidian, vscode, signal-desktop, inkscape, thunderbird, mc, exiftool, ffmpeg, devenv, fastfetch, gvfs, python3+libzim, etc.
+  - **Do not move gaming packages to common HM config:** leave `steam` and `gamescope` in `common.nix` for now and handle them in Step 12 (desktop-only packages). Same for any future gaming tools.
+  - Keep system/recovery tools in `environment.systemPackages`: `cifs-utils`, `parted`, `e2fsprogs`, `dosfstools`, `ntfs3g`, `exfatprogs`, `brightnessctl` (used by niri binds; test whether HM PATH works before moving), fonts (could move fonts to HM later if desired).
+- **Verify:**
+  - Both `nix build`; desktop switch.
+  - Commands resolve: `which alacritty vim git firefox nemo keepassxc opencode` etc.
+  - Launch a couple of apps (terminal, file manager, browser).
+- **Commit:** `refactor: move user applications to home-manager`
+- **Result:** `[ ] D` `[ ] L`
+
+### Step 12 — Host-specific packages and services (gaming desktop-only)
+- **Status:** `[ ]`
+- **Change:**
+  - **Gaming is desktop-only.** Move `steam` and `gamescope` out of `common.nix` into `hosts/desktop/default.nix` (or `modules/desktop.nix` imported only by desktop). Future gaming packages (gamemode, mangohud, heroic, etc.) also go there, never in common/HM common.
+  - Move `hardware.graphics.enable32Bit = true;` from `common.nix` to desktop as well, since it exists mainly for 32-bit game/Steam libraries. Keep `hardware.graphics.enable = true;` in common for both hosts (or decide laptop needs it; it is generally needed for Wayland/GL). Verify laptop has no need for 32-bit graphics; if unsure, leave 32-bit in desktop only and test laptop apps.
+  - Desktop-only optional services: `services.ollama` (if Ollama should not run on laptop), `services.printing`/`avahi` if laptop doesn't need printing; move accordingly.
+  - Laptop-specific settings in `hosts/laptop/default.nix` (e.g. upower/power-profiles-daemon if desktop doesn't need them; keep if desktop uses).
+  - Decide opencode: install in HM common packages if useful on both, or keep desktop-only intentionally and document.
+  - Keep printing/avahi shareable unless you decide laptop doesn't need them; if moving, put in desktop host module.
+- **Verify:**
+  - Both `nix build`; desktop switch; laptop switch when available.
+  - Desktop: `steam`, `gamescope` present (`which steam`, `which gamescope`).
+  - Laptop: `steam` and `gamescope` **not** in profile (`command -v steam` should be empty); build still clean.
+  - Check expected services (`systemctl status ollama` if moved, etc.).
+- **Commit:** `refactor: keep gaming packages desktop-only and split host config`
+- **Result:** `[ ] D` `[ ] L`
+
+### Step 13 — Steam proper integration (desktop only)
+- **Status:** `[ ]`
+- **Change:**
+  - In `hosts/desktop/default.nix` (not common/HM), replace the bare `steam` package with `programs.steam.enable = true;` (or keep both? No: module installs steam itself; remove bare `pkgs.steam` to avoid duplication).
+  - Keep `hardware.graphics.enable32Bit = true` on desktop from Step 12.
+  - Consider desktop-only `programs.gamemode.enable` / gamescope config if needed.
+- **Verify:**
+  - Both `nix build` (laptop must still evaluate without Steam/gaming packages).
+  - Desktop switch; launch Steam, check udev/controller rules and game launch; verify no duplicate steam package warnings.
+  - Laptop: confirm no steam (`command -v steam` empty).
+- **Commit:** `fix: enable steam via nixos module on desktop`
+- **Result:** `[ ] D` `[ ] L`
+
+### Step 14 — XWayland on niri
+- **Status:** `[ ]`
+- **Change:**
+  - Install `pkgs.xwayland-satellite` (system or HM package; ensure it is on niri's PATH). XWayland is primarily needed for Steam on desktop, but keeping it common is fine if laptop also runs any X11-only apps; alternatively put it in desktop if confirmed unnecessary on laptop.
+  - Add `spawn-at-startup "xwayland-satellite"` to niri config if niri doesn't auto-start it (test with `pgrep`).
+- **Verify:**
+  - Both `nix build`; desktop reboot/switch + restart niri session.
+  - Run an X11-only app (e.g. Steam or `xeyes`/`xterm` if available): window opens, `echo $DISPLAY` inside niri session if applicable.
+  - Laptop: build clean; if niri config spawns xwayland-satellite to a missing package (should not happen if common), verify it starts there too.
+- **Commit:** `fix: add xwayland-satellite for X11 apps on niri`
+- **Result:** `[ ] D` `[ ] L`
+
+### Step 15 — GTK cursor/theme consistency
+- **Status:** `[ ]`
+- **Change:**
+  - In `home/gtk.nix` add `home.pointerCursor = { name = "Bibata-Modern-Classic"; package = pkgs.bibata-cursors; size = 24; gtk.enable = true; x11.enable = true; };`.
+  - Consider setting `gtk.theme` (dark) to match noctalia theme; optionally remove `bibata-cursors` from system packages if HM provides it.
+- **Verify:** both `nix build`; desktop switch; cursor consistent in GTK app/XWayland; niri cursor still Bibata.
+- **Commit:** `feat: configure GTK pointer cursor via home-manager`
+- **Result:** `[ ] D` `[ ] L`
+
+### Step 16 — Refactor TrueNAS shares module (start Phase 4)
+- **Status:** `[ ]`
+- **Branch:** merge Phase 3 PR first; then from updated `main`: `git switch -c refactor/phase-4-maintenance`; open draft PR.
+- **Change:**
+  - Replace three copied `fileSystems` blocks with a helper / `lib.genAttrs` mapping over `["private" "media" "fenykeptar"]`.
+  - Use `config.users.users.antoka.uid` and `config.users.groups.users.gid` instead of hardcoded `1000`/`100` (module takes `config`).
+  - Remove commented old block (`lines 7-13`).
+- **Verify:**
+  - Both `nix build`; inspect generated mount config (`nix eval` or after switch `systemctl cat mnt-media.mount` / `/etc/fstab`).
+  - Desktop switch; `ls /mnt/media` (automount) works; unmount after idle works.
+- **Commit:** `refactor: simplify truenas share definitions`
+- **Result:** `[ ] D` `[ ] L`
+
+### Step 17 — Move SMB credentials out of repo tree
+- **Status:** `[ ]`
+- **Change:**
+  - Move `smb-secrets` to `/etc/smb-secrets` (root-owned, mode `600`) — or `/var/lib/...` outside `/etc/nixos` symlink.
+  - Update all `credentials=` options to the new path.
+  - Update `smb-secrets-template`/README with setup instructions.
+  - Optional future: migrate to `sops-nix` or `agenix` (separate step if desired).
+- **Verify:**
+  - Confirm secret not in repo (`git status`, `git check-ignore` no longer relevant if moved).
+  - Both `nix build`; desktop switch; mount `/mnt/media` works; recreate `smb-secrets` not required from repo.
+  - On laptop, ensure `/etc/smb-secrets` exists (manual copy) before switching, or mark pending.
+- **Commit:** `fix: keep SMB credentials outside the repository`
+- **Result:** `[ ] D` `[ ] L`
+
+### Step 18 — Clean up opencode subflake
+- **Status:** `[ ]`
+- **Change (choose one):**
+  - **Option A (recommended if version is fine):** use `pkgs.opencode` from nixpkgs; remove `modules/opencode` flake input from `flake.nix` and lock, install via HM/host package list.
+  - **Option B (keep 2.6.6):** convert derivation to `modules/opencode/package.nix` (plain function/callPackage), remove nested `flake.nix`, `flake.lock`, and parent input; install `pkgs.callPackage ./modules/opencode/package.nix {}`.
+  - Either way delete `modules/opencode/flake.lock`.
+- **Verify:**
+  - Both `nix build`; desktop switch; `opencode --version` reports expected version.
+- **Commit:** `refactor: package opencode without a nested flake`
+- **Result:** `[ ] D` `[ ] L`
+
+### Step 19 — Nix GC and store maintenance
+- **Status:** `[ ]`
+- **Change:**
+  - Add `nix.gc = { automatic = true; dates = "weekly"; options = "--delete-older-than 14d"; };` (tune retention).
+  - Add `nix.settings.auto-optimise-store = true;` (or `nix.optimise.automatic = true`).
+- **Verify:** both `nix build`; desktop switch; `systemctl list-timers | grep nix-gc`; disk usage not immediately problematic.
+- **Commit:** `chore: enable automatic nix garbage collection`
+- **Result:** `[ ] D` `[ ] L`
+
+### Step 20 — README / documentation (start Phase 5)
+- **Status:** `[ ]`
+- **Branch:** merge Phase 4 PR first; then from updated `main`: `git switch -c refactor/phase-5-upgrade`; open draft PR (with `Closes #<issue>` once it's the final PR).
+- **Change:**
+  - Add `README.md` with repo layout, host names, build/switch commands, secret setup, laptop/desktop notes.
+  - Link/update `docs/refactor-plan.md`; keep it as historical log or remove after completion (decide at the end).
+- **Verify:** docs accurate (commands copy-pasteable); no build impact.
+- **Commit:** `docs: add README with build and maintenance instructions`
+- **Result:** `[ ] D` `[ ] L`
+
+### Step 21 — Refresh flake lock on current release
+- **Status:** `[ ]`
+- **Change:** `nix flake update` (stay on `nixos-26.05` / HM `release-26.05`); inspect changelog/`git diff flake.lock`.
+- **Verify:**
+  - Both `nix build`; `nix flake check`.
+  - Desktop switch; check niri, noctalia, audio, mounts, apps.
+  - Laptop switch when available; mark pending if not.
+- **Commit:** `chore: update flake inputs`
+- **Result:** `[ ] D` `[ ] L`
+
+### Step 22 — Upgrade to NixOS 26.11 / HM 26.11
+- **Status:** `[ ]`
+- **Change:**
+  - Update input URLs in `flake.nix`: `nixos-26.11`, `release-26.11` (keep `stateVersion = "25.11"` in system/home).
+  - `nix flake update`; fix any renamed options/warnings; run `nix flake check`.
+  - Read release notes / evaluate warnings before switching.
+- **Verify:**
+  - Both `nix build`; `nix flake check`; desktop `sudo nixos-rebuild boot --flake .#desktop` then reboot (safer for release jump).
+  - Check login/lightdm, niri, noctalia, networking, mounts, Steam (desktop only).
+  - Confirm laptop still has no Steam/gaming packages.
+  - Laptop switch/reboot when available.
+- **Commit:** `chore: upgrade to nixos 26.11 and home-manager 26.11`
+- **Result:** `[ ] D` `[ ] L`
+
+### Step 23 — Optional decisions / polish
+- **Status:** `[ ]`
+- **Branch:** `refactor/optional-followups` (or one branch per chosen item), created from updated `main`; one PR per chosen item/group.
+- **Items (pick as needed):**
+  - Locale: set `i18n.defaultLocale = "da_DK.UTF-8"` and remove redundant `extraLocaleSettings`, or document why en_GB + da_DK overrides.
+  - Keyboard: align X11 `services.xserver.xkb` layout (`dk, hu`) with niri/console or leave intentional.
+  - Firewall: comment why `networking.firewall.checkReversePath = false`; try `"loose"` if sufficient.
+  - Noctalia NixOS module `recommendedServices.enable` to replace manual networkmanager/bluetooth/upower/ppd enables.
+  - Consider `greetd` + `regreet` to drop X.org/lightdm if desired.
+  - Move arch-independent fonts to HM if desired.
+  - Add `statix`/`deadnix`/`treefmt-nix` checks if useful.
+- **Verify:** per change; build both + runtime on affected host.
+- **Commit:** one commit per chosen sub-item.
+- **Result:** `[ ] D` `[ ] L`
+
+---
+
+## Decisions
+
+- **Gaming / Steam is desktop-only.** Steam, gamescope, 32-bit graphics (`hardware.graphics.enable32Bit`), `programs.steam.enable`, and any future gaming tools stay in desktop host config (Steps 12–13), never in `common.nix` or common Home Manager packages. XWayland satellite may be common if needed by other X11 apps, otherwise desktop-only.
+- **Automatic host selection after Step 6.** `nixos-rebuild-ng` defaults the flake attribute to the current hostname (falling back to `default`) when omitted. Once both machines have distinct `networking.hostName` set and switched (`--flake .#desktop` / `#laptop` once), `sudo nixos-rebuild switch --flake .` selects the right configuration automatically. CI/build commands still name `.#nixosConfigurations.desktop` / `.laptop` explicitly.
+
+## Status log
+
+| Date | Step | Result / notes | Commit |
+|------|------|----------------|--------|
+| 2026-12-21 | Plan created | Baseline evaluated cleanly; desktop is current machine | — |
+| 2026-12-21 | Plan updated | Gaming/Steam constrained to desktop only (Steps 12–13) | — |
+| 2026-12-21 | Plan updated | Switched to phase branch + draft PR workflow; main stays known-good | — |
+| 2026-12-21 | 0 | Baseline builds passed (desktop + laptop); issue #1; PR #2 opened as draft; tracker added to `docs/refactor-plan.md` | `docs: add maintenance plan and progress tracker` |
+| | | | |
+
+## Next action
+
+- **Step 1** on branch `refactor/phase-1-cleanup`: add `formatter` output to `flake.nix` (e.g. `nixfmt-rfc-style`), add `.editorconfig` if desired, run `nix fmt`, verify both builds + `nix flake check`, tick Step 1, commit + push to the phase branch.
