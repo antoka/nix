@@ -113,6 +113,9 @@
     gamescope
     fastfetch
     gvfs
+    (python3.withPackages (python-pkgs: with python-pkgs; [
+      libzim
+    ]))
   ];
 
   fonts.packages = with pkgs; [
@@ -150,6 +153,11 @@
   services.printing = {
     enable = true;
     drivers = [ pkgs.brlaser ];
+  };
+
+  services.ollama = {
+    enable = true;
+    package = pkgs.ollama-vulkan;
   };
 
   # Some programs need SUID wrappers, can be configured further or are

@@ -10,6 +10,10 @@
       url = "github:noctalia-dev/noctalia";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    opencode = {
+      url = "path:./modules/opencode";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = {
@@ -17,6 +21,7 @@
     nixpkgs,
     home-manager,
     noctalia,
+    opencode,
     ...
   }@inputs: {
     nixosConfigurations.desktop = nixpkgs.lib.nixosSystem {
@@ -26,6 +31,12 @@
 
 	./modules/noctalia.nix
         ./modules/truenas-shares.nix
+
+        ({ pkgs, inputs, ... }: {
+          environment.systemPackages = [
+            inputs.opencode.packages.${pkgs.stdenv.hostPlatform.system}.default
+          ];
+        })
         
         home-manager.nixosModules.home-manager
         {
