@@ -16,58 +16,62 @@
     };
   };
 
-  outputs = {
-    self,
-    nixpkgs,
-    home-manager,
-    noctalia,
-    opencode,
-    ...
-  }@inputs: {
-    nixosConfigurations.desktop = nixpkgs.lib.nixosSystem {
-      specialArgs = { inherit inputs; };
-      modules = [
-        ./common.nix
+  outputs =
+    {
+      self,
+      nixpkgs,
+      home-manager,
+      noctalia,
+      opencode,
+      ...
+    }@inputs:
+    {
+      formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.nixfmt;
 
-	./modules/noctalia.nix
-        ./modules/truenas-shares.nix
+      nixosConfigurations.desktop = nixpkgs.lib.nixosSystem {
+        specialArgs = { inherit inputs; };
+        modules = [
+          ./common.nix
 
-        ({ pkgs, inputs, ... }: {
-          environment.systemPackages = [
-            inputs.opencode.packages.${pkgs.stdenv.hostPlatform.system}.default
-          ];
-        })
-        
-        home-manager.nixosModules.home-manager
-        {
-          home-manager.useGlobalPkgs = true;
-          home-manager.useUserPackages = true;
+          ./modules/noctalia.nix
+          ./modules/truenas-shares.nix
 
-          home-manager.users.antoka = import ./home.nix;
-        }
+          ({ pkgs, inputs, ... }: {
+            environment.systemPackages = [
+              inputs.opencode.packages.${pkgs.stdenv.hostPlatform.system}.default
+            ];
+          })
 
-        ./hosts/desktop/hardware-configuration.nix
-      ];
+          home-manager.nixosModules.home-manager
+          {
+            home-manager.useGlobalPkgs = true;
+            home-manager.useUserPackages = true;
+
+            home-manager.users.antoka = import ./home.nix;
+          }
+
+          ./hosts/desktop/hardware-configuration.nix
+        ];
+      };
+
+      nixosConfigurations.laptop = nixpkgs.lib.nixosSystem {
+        specialArgs = { inherit inputs; };
+        modules = [
+          ./common.nix
+
+          ./modules/noctalia.nix
+          ./modules/truenas-shares.nix
+
+          home-manager.nixosModules.home-manager
+          {
+            home-manager.useGlobalPkgs = true;
+            home-manager.useUserPackages = true;
+
+            home-manager.users.antoka = import ./home.nix;
+          }
+
+          ./hosts/laptop/hardware-configuration.nix
+        ];
+      };
     };
-
-    nixosConfigurations.laptop = nixpkgs.lib.nixosSystem {
-      specialArgs = { inherit inputs; };
-      modules = [
-        ./common.nix
-
-	./modules/noctalia.nix
-        ./modules/truenas-shares.nix
-        
-        home-manager.nixosModules.home-manager
-        {
-          home-manager.useGlobalPkgs = true;
-          home-manager.useUserPackages = true;
-
-          home-manager.users.antoka = import ./home.nix;
-        }
-
-        ./hosts/laptop/hardware-configuration.nix
-      ];
-    };
-  };
 }

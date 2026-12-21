@@ -166,20 +166,21 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[x] L` (build only; desktop + laptop `toplevel` built)
 
 ### Step 1 — Formatter + formatting
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - Add `formatter` output to `flake.nix` (e.g. `nixfmt-rfc-style` / `nixfmt` package available in pinned nixpkgs).
-  - Add `.editorconfig` if desired.
-  - Run `nix fmt` and commit formatting-only changes (fixes mixed tabs/spaces in `flake.nix`).
+  - Add `formatter` output to `flake.nix`: `formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.nixfmt;` (`nixfmt-rfc-style` is now an alias that emits a deprecation warning).
+  - Add `.editorconfig` (utf-8, LF, final newline, 2-space default, 4-space for `.kdl`).
+  - Run `nix fmt $(git ls-files '*.nix')` and commit formatting-only changes (fixed mixed tabs/spaces in `flake.nix`, reindented inline niri string). Note: bare `nix fmt` with no file args is deprecated in nixfmt 1.5 and tries to read stdin, so always pass files/paths.
 - **Verify:**
   ```bash
-  nix fmt -- --check .   # or nix fmt then git diff --exit-code
+  nix fmt $(git ls-files '*.nix')   # idempotent; git diff should not change
+  git diff --check
   nix flake check
   ```
   plus both `nix build` commands.
 - **Commit:** `chore: add nix formatter and format files`
-- **Notes:** Keep formatting diff separate from semantic changes.
-- **Result:** `[ ] D` `[ ] L`
+- **Notes:** Keep formatting diff separate from semantic changes. Also stripped one pre-existing trailing space in the niri inline string (`scale 1.1`).
+- **Result:** `[x] D` `[x] L` (build + flake check only; no runtime switch needed)
 
 ### Step 2 — No-behaviour cleanups
 - **Status:** `[ ]`
@@ -470,8 +471,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-21 | Plan updated | Gaming/Steam constrained to desktop only (Steps 12–13) | — |
 | 2026-12-21 | Plan updated | Switched to phase branch + draft PR workflow; main stays known-good | — |
 | 2026-12-21 | 0 | Baseline builds passed (desktop + laptop); issue #1; PR #2 opened as draft; tracker added to `docs/refactor-plan.md` | `docs: add maintenance plan and progress tracker` |
+| 2026-12-21 | 1 | Added `formatter` (`pkgs.nixfmt`) + `.editorconfig`; formatted all tracked `.nix` files; `nix flake check` + both builds passed | `chore: add nix formatter and format files` |
 | | | | |
 
 ## Next action
 
-- **Step 1** on branch `refactor/phase-1-cleanup`: add `formatter` output to `flake.nix` (e.g. `nixfmt-rfc-style`), add `.editorconfig` if desired, run `nix fmt`, verify both builds + `nix flake check`, tick Step 1, commit + push to the phase branch.
+- **Step 2** on branch `refactor/phase-1-cleanup`: no-behaviour cleanups in `common.nix` (template comments, `systemd.tpm2.enable = false;`, empty user `packages = []`), update flake `description`, drop unused `config` args where safe; verify both builds + `nix flake check`, tick Step 2, commit + push to the phase branch.

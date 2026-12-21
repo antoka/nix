@@ -64,9 +64,12 @@
   users.users.antoka = {
     isNormalUser = true;
     description = "Adam Antok";
-    extraGroups = [ "networkmanager" "wheel" ];
+    extraGroups = [
+      "networkmanager"
+      "wheel"
+    ];
     uid = 1000;
-    packages = with pkgs; [];
+    packages = with pkgs; [ ];
   };
 
   # Allow unfree packages
@@ -74,11 +77,17 @@
 
   # List packages installed in system profile. To search, run:
   # $ nix search wget
-  nix.settings.experimental-features = [ "nix-command" "flakes" ];
-  nix.settings.trusted-users = [ "root" "antoka" ];
+  nix.settings.experimental-features = [
+    "nix-command"
+    "flakes"
+  ];
+  nix.settings.trusted-users = [
+    "root"
+    "antoka"
+  ];
   environment.systemPackages = with pkgs; [
-  #  vim # Do not forget to add an editor to edit configuration.nix! The Nano editor is also installed by default.
-  #  wget
+    #  vim # Do not forget to add an editor to edit configuration.nix! The Nano editor is also installed by default.
+    #  wget
     vim
     git
     gh
@@ -113,9 +122,11 @@
     gamescope
     fastfetch
     gvfs
-    (python3.withPackages (python-pkgs: with python-pkgs; [
-      libzim
-    ]))
+    (python3.withPackages (
+      python-pkgs: with python-pkgs; [
+        libzim
+      ]
+    ))
   ];
 
   fonts.packages = with pkgs; [
@@ -123,16 +134,15 @@
     font-awesome
   ];
 
-
   environment.sessionVariables.NIXOS_OZONE_WL = "1";
   environment.variables.EDITOR = "vim";
-  environment.variables.QS_ICON_THEME="Tela";
-  
+  environment.variables.QS_ICON_THEME = "Tela";
+
   services.xserver.enable = true;
-  services.xserver.displayManager.lightdm = { 
-      enable = true;
-      greeters.mini.enable = true;
-      greeters.mini.user = "antoka";
+  services.xserver.displayManager.lightdm = {
+    enable = true;
+    greeters.mini.enable = true;
+    greeters.mini.user = "antoka";
   };
 
   programs.niri = {

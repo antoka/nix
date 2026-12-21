@@ -10,7 +10,10 @@
       settings = {
         bar.default = {
           capsule = true;
-          center = [ "clock" "keyboard_layout" ];
+          center = [
+            "clock"
+            "keyboard_layout"
+          ];
           margin_ends = 0;
         };
         location.address = "Billund, Denmark";
