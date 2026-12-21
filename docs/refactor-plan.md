@@ -219,14 +219,14 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[x] L` (laptop build only)
 
 ### Step 5 — Prune stale niri template content
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - Remove WezTerm window-rule (`match app-id=r#"^org\.wezfurlong\.wezterm$"#`).
-  - Remove the `pkill orca || exec orca` example bind if unused.
-  - Remove commented-out `playerctl` / old example binds and trim noise comments.
-- **Verify:** `niri validate -c home/niri/config.kdl`; both `nix build`; desktop switch/reload; hotkeys still work, screenshot bind works.
+  - Removed WezTerm window-rule (`match app-id=r#"^org\.wezfurlong\.wezterm$"#`).
+  - Removed the `pkill orca || exec orca` example bind.
+  - Removed commented-out `playerctl` / example binds and all stock template comments (115 deletions, no additions; active binds unchanged apart from removed orca).
+- **Verify:** `niri validate -c home/niri/config.kdl` passes; `nix flake check` + both `nix build` pass; desktop switched and hotkeys/session confirmed working; installed config matches `home/niri/config.kdl`.
 - **Commit:** `chore: prune stale niri template rules and comments`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L` (laptop build only)
 
 ### Step 6 — Per-host modules + correct hostnames (start Phase 2)
 - **Status:** `[ ]`
@@ -475,8 +475,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-21 | 2 | Removed dead template config/comments, default `tpm2`, empty user packages, unused `config` args; updated flake description; checks passed | `chore: remove dead config and template comments` |
 | 2026-12-21 | 3 | Removed `mako`, `fuzzel`, `QS_ICON_THEME`; desktop switched and launcher/notifications verified; builds/checks passed | `chore: drop unused mako, fuzzel and legacy icon env var` |
 | 2026-12-21 | 4 | Extracted niri config to `home/niri/config.kdl`; validated and desktop switched; generated config matches byte-for-byte | `refactor: move niri config to standalone kdl file` |
+| 2026-12-21 | 5 | Pruned stale niri WezTerm rule, orca bind and template comments; validated and desktop switched; **Phase 1 complete** | `chore: prune stale niri template rules and comments` |
 | | | | |
 
 ## Next action
 
-- **Step 5** on branch `refactor/phase-1-cleanup`: prune stale niri template bits from `home/niri/config.kdl` (WezTerm window-rule, unused orca bind, old playerctl/example comments); verify `niri validate -c`, both builds + `nix flake check`, desktop reload/switch; tick Step 5, commit + push to the phase branch.
+- **Phase 1 complete** (PR #2 merged into `main`). Next: **Step 6** on new branch `refactor/phase-2-structure` from updated `main`: create per-host modules, set distinct `networking.hostName` (`desktop`/`laptop`), open Phase 2 draft PR; verify both builds, desktop switch + `hostnamectl`, and `--flake .` auto-selection after hostname change; laptop switch when available.
