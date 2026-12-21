@@ -1,5 +1,5 @@
 {
-  description = "A simple flake";
+  description = "Adam's NixOS and home-manager configuration";
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
     home-manager = {

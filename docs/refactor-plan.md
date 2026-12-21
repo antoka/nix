@@ -183,17 +183,17 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[x] L` (build + flake check only; no runtime switch needed)
 
 ### Step 2 — No-behaviour cleanups
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - Remove generated/template comment blocks from `common.nix` (keep useful comments).
-  - Remove `systemd.tpm2.enable = false;` (`common.nix:17`; default is false).
-  - Remove empty `users.users.antoka.packages = with pkgs; [];` (`common.nix:69`).
-  - Update flake `description = "A simple flake"` to something meaningful.
-  - Drop unused function args where obvious (`config` in `common.nix`, `config` in `truenas-shares.nix`, `config` in `home.nix`; revisit `pkgs` in `noctalia.nix` in Step 9).
-  - Remove the commented-out duplicate SMB share block (`truenas-shares.nix:7-13`)? Keep TrueNAS refactor in Step 16 if you want smaller diffs; either is fine, prefer leaving for Step 16.
-- **Verify:** both `nix build` commands; `nix flake check`.
+  - Removed generated/template comment blocks from `common.nix`; kept short useful section comments and replaced the long `stateVersion` comment with a one-liner.
+  - Removed `systemd.tpm2.enable = false;` (default is false).
+  - Removed empty `users.users.antoka.packages = with pkgs; [ ];`.
+  - Updated flake `description` to `"Adam's NixOS and home-manager configuration"`.
+  - Dropped unused `config` args from `common.nix`, `truenas-shares.nix`, and `home.nix`.
+  - Left the commented SMB block for Step 16.
+- **Verify:** both `nix build` commands; `nix flake check`; `git diff --check`.
 - **Commit:** `chore: remove dead config and template comments`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L` (build + flake check only; no runtime switch needed)
 
 ### Step 3 — Remove stale runtime leftovers
 - **Status:** `[ ]`
@@ -472,8 +472,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-21 | Plan updated | Switched to phase branch + draft PR workflow; main stays known-good | — |
 | 2026-12-21 | 0 | Baseline builds passed (desktop + laptop); issue #1; PR #2 opened as draft; tracker added to `docs/refactor-plan.md` | `docs: add maintenance plan and progress tracker` |
 | 2026-12-21 | 1 | Added `formatter` (`pkgs.nixfmt`) + `.editorconfig`; formatted all tracked `.nix` files; `nix flake check` + both builds passed | `chore: add nix formatter and format files` |
+| 2026-12-21 | 2 | Removed dead template config/comments, default `tpm2`, empty user packages, unused `config` args; updated flake description; checks passed | `chore: remove dead config and template comments` |
 | | | | |
 
 ## Next action
 
-- **Step 2** on branch `refactor/phase-1-cleanup`: no-behaviour cleanups in `common.nix` (template comments, `systemd.tpm2.enable = false;`, empty user `packages = []`), update flake `description`, drop unused `config` args where safe; verify both builds + `nix flake check`, tick Step 2, commit + push to the phase branch.
+- **Step 3** on branch `refactor/phase-1-cleanup`: remove `mako`, `fuzzel`, and `environment.variables.QS_ICON_THEME = "Tela";` from `common.nix`; verify both builds + `nix flake check`; desktop `sudo nixos-rebuild switch --flake .#desktop` and verify launcher/notifications still work; tick Step 3, commit + push to the phase branch.
