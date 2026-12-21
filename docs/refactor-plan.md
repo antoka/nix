@@ -196,16 +196,15 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[x] L` (build + flake check only; no runtime switch needed)
 
 ### Step 3 — Remove stale runtime leftovers
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - Remove `mako` and `fuzzel` from `common.nix` (unused: launcher/notifications come from noctalia).
-  - Remove `environment.variables.QS_ICON_THEME = "Tela";` (not referenced by noctalia v5; icon theme is set in HM GTK config).
+  - Removed `mako` and `fuzzel` from `common.nix` (unused: launcher/notifications come from noctalia).
+  - Removed `environment.variables.QS_ICON_THEME = "Tela";` (not referenced by noctalia v5; icon theme is set in HM GTK config).
 - **Verify:**
-  - Both `nix build` commands.
-  - Desktop: `sudo nixos-rebuild switch --flake .#desktop`.
-  - Check `Mod+D` opens launcher, a test notification appears (`notify-send test`), no missing-command errors in logs.
+  - Both `nix build` commands; `nix flake check`; `git diff --check`.
+  - Desktop: `sudo nixos-rebuild switch --flake .#desktop`; `Mod+D` opens noctalia launcher; notifications still work (confirmed). `mako`/`fuzzel` no longer on PATH; `QS_ICON_THEME` absent from `/etc/set-environment`; `noctalia` process still running.
 - **Commit:** `chore: drop unused mako, fuzzel and legacy icon env var`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L` (laptop build only)
 
 ### Step 4 — Extract niri config to a standalone file
 - **Status:** `[ ]`
@@ -473,8 +472,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-21 | 0 | Baseline builds passed (desktop + laptop); issue #1; PR #2 opened as draft; tracker added to `docs/refactor-plan.md` | `docs: add maintenance plan and progress tracker` |
 | 2026-12-21 | 1 | Added `formatter` (`pkgs.nixfmt`) + `.editorconfig`; formatted all tracked `.nix` files; `nix flake check` + both builds passed | `chore: add nix formatter and format files` |
 | 2026-12-21 | 2 | Removed dead template config/comments, default `tpm2`, empty user packages, unused `config` args; updated flake description; checks passed | `chore: remove dead config and template comments` |
+| 2026-12-21 | 3 | Removed `mako`, `fuzzel`, `QS_ICON_THEME`; desktop switched and launcher/notifications verified; builds/checks passed | `chore: drop unused mako, fuzzel and legacy icon env var` |
 | | | | |
 
 ## Next action
 
-- **Step 3** on branch `refactor/phase-1-cleanup`: remove `mako`, `fuzzel`, and `environment.variables.QS_ICON_THEME = "Tela";` from `common.nix`; verify both builds + `nix flake check`; desktop `sudo nixos-rebuild switch --flake .#desktop` and verify launcher/notifications still work; tick Step 3, commit + push to the phase branch.
+- **Step 4** on branch `refactor/phase-1-cleanup`: move the inline niri config from `home.nix` into `home/niri/config.kdl` and reference it with `xdg.configFile."niri/config.kdl".source = ./niri/config.kdl;` (adjust relative path); validate with `niri validate -c`, verify both builds + `nix flake check`, desktop switch + check session; tick Step 4, commit + push to the phase branch.

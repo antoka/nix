@@ -71,8 +71,6 @@
     gh
     wget
     alacritty
-    fuzzel
-    mako
     croc
     firefox
     nemo-with-extensions
@@ -114,7 +112,6 @@
 
   environment.sessionVariables.NIXOS_OZONE_WL = "1";
   environment.variables.EDITOR = "vim";
-  environment.variables.QS_ICON_THEME = "Tela";
 
   services.xserver.enable = true;
   services.xserver.displayManager.lightdm = {
