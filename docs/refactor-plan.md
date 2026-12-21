@@ -207,15 +207,16 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[x] L` (laptop build only)
 
 ### Step 4 — Extract niri config to a standalone file
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - Create `home/niri/config.kdl` containing the exact current niri config from `home.nix:28-383`.
-  - Replace inline `.text = ''…''` with `xdg.configFile."niri/config.kdl".source = ./niri/config.kdl;` (adjust relative path based on module location).
+  - Created `home/niri/config.kdl` containing the exact current niri config (354 lines) extracted from the built HM config.
+  - Replaced inline `.text = ''…''` with `xdg.configFile."niri/config.kdl".source = ./home/niri/config.kdl;`.
 - **Verify:**
-  - `niri validate -c home/niri/config.kdl` (or run on resulting config).
-  - Both `nix build` commands; desktop switch; `niri msg version` / session still running, config active.
+  - `niri validate -c home/niri/config.kdl` → valid.
+  - Both `nix build` commands + `nix flake check` pass.
+  - Desktop switched; symlink `~/.config/niri/config.kdl` points to store copy matching `home/niri/config.kdl`; niri session still running.
 - **Commit:** `refactor: move niri config to standalone kdl file`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L` (laptop build only)
 
 ### Step 5 — Prune stale niri template content
 - **Status:** `[ ]`
@@ -473,8 +474,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-21 | 1 | Added `formatter` (`pkgs.nixfmt`) + `.editorconfig`; formatted all tracked `.nix` files; `nix flake check` + both builds passed | `chore: add nix formatter and format files` |
 | 2026-12-21 | 2 | Removed dead template config/comments, default `tpm2`, empty user packages, unused `config` args; updated flake description; checks passed | `chore: remove dead config and template comments` |
 | 2026-12-21 | 3 | Removed `mako`, `fuzzel`, `QS_ICON_THEME`; desktop switched and launcher/notifications verified; builds/checks passed | `chore: drop unused mako, fuzzel and legacy icon env var` |
+| 2026-12-21 | 4 | Extracted niri config to `home/niri/config.kdl`; validated and desktop switched; generated config matches byte-for-byte | `refactor: move niri config to standalone kdl file` |
 | | | | |
 
 ## Next action
 
-- **Step 4** on branch `refactor/phase-1-cleanup`: move the inline niri config from `home.nix` into `home/niri/config.kdl` and reference it with `xdg.configFile."niri/config.kdl".source = ./niri/config.kdl;` (adjust relative path); validate with `niri validate -c`, verify both builds + `nix flake check`, desktop switch + check session; tick Step 4, commit + push to the phase branch.
+- **Step 5** on branch `refactor/phase-1-cleanup`: prune stale niri template bits from `home/niri/config.kdl` (WezTerm window-rule, unused orca bind, old playerctl/example comments); verify `niri validate -c`, both builds + `nix flake check`, desktop reload/switch; tick Step 5, commit + push to the phase branch.
