@@ -50,7 +50,7 @@
             home-manager.users.antoka = import ./home.nix;
           }
 
-          ./hosts/desktop/hardware-configuration.nix
+          ./hosts/desktop
         ];
       };
 
@@ -70,7 +70,7 @@
             home-manager.users.antoka = import ./home.nix;
           }
 
-          ./hosts/laptop/hardware-configuration.nix
+          ./hosts/laptop
         ];
       };
     };

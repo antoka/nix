@@ -4,7 +4,8 @@ Created: 2026-12-21
 Repo: `/home/antoka/.config/nix` (also `/etc/nixos` symlink)
 Repo remote: `origin` = `git@github.com:antoka/nix.git`
 Umbrella issue: #1 (https://github.com/antoka/nix/issues/1)
-Phase 1 PR: #2 (https://github.com/antoka/nix/pull/2)
+Phase 1 PR: #2 (https://github.com/antoka/nix/pull/2) — merged
+Phase 2 PR: #3 (https://github.com/antoka/nix/pull/3)
 Default branch: `main` (stays at the last configuration verified on both machines)
 Workflow: one branch + draft PR per phase (see "GitHub workflow" below), one commit per step
 Current machine: `desktop` (root UUID `3b4706a7-…` matches `hosts/desktop/hardware-configuration.nix`)
@@ -229,21 +230,18 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[x] L` (laptop build only)
 
 ### Step 6 — Per-host modules + correct hostnames (start Phase 2)
-- **Status:** `[ ]`
-- **Branch:** merge Phase 1 PR first; then from updated `main`: `git switch -c refactor/phase-2-structure`; open draft PR.
+- **Status:** `[x]`
+- **Branch:** `refactor/phase-2-structure` (Phase 2 PR #3)
 - **Change:**
-  - Create `hosts/desktop/default.nix` and `hosts/laptop/default.nix`:
-    - import `./hardware-configuration.nix`
-    - set `networking.hostName = "desktop"` / `"laptop"`.
-  - Remove `networking.hostName = "nixos";` from `common.nix`.
-  - Update `flake.nix` host module lists to include `./hosts/<name>` and drop direct hardware imports.
+  - Created `hosts/desktop/default.nix` and `hosts/laptop/default.nix`: each imports `./hardware-configuration.nix` and sets `networking.hostName` to `desktop` / `laptop`.
+  - Removed `networking.hostName = "nixos";` from `common.nix`.
+  - Updated `flake.nix` host module lists to `./hosts/desktop` / `./hosts/laptop`.
 - **Verify:**
-  - Both `nix build` commands.
-  - Desktop: `sudo nixos-rebuild switch --flake .#desktop` (explicit `#desktop` needed once because current hostname is still `nixos`), then `hostnamectl` shows `desktop`.
-  - After that, verify `sudo nixos-rebuild switch --flake .` works without `#desktop` (hostname auto-selection).
-  - Laptop: when available run `sudo nixos-rebuild switch --flake .#laptop` once, verify `hostnamectl` shows `laptop` and then `--flake .` without attr works; otherwise mark `L pending`.
+  - Both `nix build` commands pass; evaluated hostnames are `desktop`/`laptop`.
+  - Desktop: switched explicitly with `--flake .#desktop`, then `--flake .` without attr succeeded; `hostnamectl` shows `desktop`; `/run/current-system` equals `nixosConfigurations.desktop.config.system.build.toplevel` (and differs from laptop path).
+  - Laptop: build checked; runtime switch **pending** (`sudo nixos-rebuild switch --flake .#laptop` once, verify `hostnamectl` = `laptop`, then `--flake .`).
 - **Commit:** `fix: give each host a distinct hostname via host modules`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[ ] L` (pending laptop runtime switch)
 
 ### Step 7 — De-duplicate host definitions in `flake.nix`
 - **Status:** `[ ]`
@@ -476,8 +474,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-21 | 3 | Removed `mako`, `fuzzel`, `QS_ICON_THEME`; desktop switched and launcher/notifications verified; builds/checks passed | `chore: drop unused mako, fuzzel and legacy icon env var` |
 | 2026-12-21 | 4 | Extracted niri config to `home/niri/config.kdl`; validated and desktop switched; generated config matches byte-for-byte | `refactor: move niri config to standalone kdl file` |
 | 2026-12-21 | 5 | Pruned stale niri WezTerm rule, orca bind and template comments; validated and desktop switched; **Phase 1 complete** | `chore: prune stale niri template rules and comments` |
+| 2026-12-21 | 6 | Added per-host modules and distinct hostnames (`desktop`/`laptop`); desktop switched and `--flake .` auto-selection verified; laptop runtime pending | `fix: give each host a distinct hostname via host modules` |
 | | | | |
 
 ## Next action
 
-- **Phase 1 complete** (PR #2 merged into `main`). Next: **Step 6** on new branch `refactor/phase-2-structure` from updated `main`: create per-host modules, set distinct `networking.hostName` (`desktop`/`laptop`), open Phase 2 draft PR; verify both builds, desktop switch + `hostnamectl`, and `--flake .` auto-selection after hostname change; laptop switch when available.
+- **Step 7** on branch `refactor/phase-2-structure`: de-duplicate host definitions in `flake.nix` with a `mkHost` helper and one shared HM wiring module; keep behaviour identical; verify both builds + `nix flake check`, desktop switch; tick Step 7, commit + push to the phase branch. (Remember laptop runtime check for Step 6 before merging Phase 2.)
