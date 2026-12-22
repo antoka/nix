@@ -244,14 +244,15 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[x] L`
 
 ### Step 7 — De-duplicate host definitions in `flake.nix`
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - Add a `mkHost` helper in `flake.nix` to build `nixosConfigurations.desktop` and `.laptop` with shared modules + `./hosts/<name>`.
-  - Move shared HM wiring (`home-manager.useGlobalPkgs`, `useUserPackages`, `users.antoka = import ./home.nix`) into one shared module/place.
-  - Keep behaviour identical; move the opencode install to Step 11/12 (still only desktop until then) or keep it inline temporarily.
-- **Verify:** both `nix build`; `git diff` carefully; desktop `switch` (should be a no-op change).
+  - Added `mkHost` helper in `flake.nix` (shared modules + HM wiring + `./hosts/${host}` + extra modules).
+  - Moved shared Home Manager wiring (`useGlobalPkgs`, `useUserPackages`, `users.antoka = import ./home.nix`) into `mkHost`.
+  - Simplified `outputs` destructuring to `{ nixpkgs, home-manager, ... }@inputs`.
+  - Kept opencode install as a desktop-only extra module for now (moved in Step 11/12).
+- **Verify:** `nix flake check` + both `nix build` pass; evaluated toplevel for desktop is byte-identical to `/run/current-system`, so no runtime switch was needed; laptop build passes.
 - **Commit:** `refactor: deduplicate host definitions with mkHost`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L` (identical derivation; builds only)
 
 ### Step 8 — Split `home.nix` into modules
 - **Status:** `[ ]`
@@ -476,8 +477,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-21 | 5 | Pruned stale niri WezTerm rule, orca bind and template comments; validated and desktop switched; **Phase 1 complete** | `chore: prune stale niri template rules and comments` |
 | 2026-12-21 | 6 | Added per-host modules and distinct hostnames (`desktop`/`laptop`); desktop switched and `--flake .` auto-selection verified; laptop runtime pending | `fix: give each host a distinct hostname via host modules` |
 | 2026-12-22 | 6 (L) | Laptop switched and verified: hostname `laptop`, `--flake .` auto-selection works, session/noctalia fine | — |
+| 2026-12-22 | 7 | De-duplicated host config with `mkHost`; shared HM wiring; evaluated desktop toplevel identical to running system; checks/builds pass | `refactor: deduplicate host definitions with mkHost` |
 | | | | |
 
 ## Next action
 
-- **Step 7** on branch `refactor/phase-2-structure`: de-duplicate host definitions in `flake.nix` with a `mkHost` helper and one shared HM wiring module; keep behaviour identical; verify both builds + `nix flake check`, desktop switch; tick Step 7, commit + push to the phase branch. (Remember laptop runtime check for Step 6 before merging Phase 2.)
+- **Step 8** on branch `refactor/phase-2-structure`: split `home.nix` into modules under `home/` (`default.nix`, `niri.nix`, `gtk.nix`, `git.nix`, `vim.nix`, `alacritty.nix`, `packages.nix` placeholder); import `./home` from `flake.nix`; keep behaviour identical; verify both builds + `nix flake check` + desktop switch if derivation changes; tick Step 8, commit + push to the phase branch.

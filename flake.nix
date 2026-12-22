@@ -18,60 +18,45 @@
 
   outputs =
     {
-      self,
       nixpkgs,
       home-manager,
-      noctalia,
-      opencode,
       ...
     }@inputs:
+    let
+      mkHost =
+        host: extraModules:
+        nixpkgs.lib.nixosSystem {
+          specialArgs = { inherit inputs; };
+          modules = [
+            ./common.nix
+
+            ./modules/noctalia.nix
+            ./modules/truenas-shares.nix
+
+            home-manager.nixosModules.home-manager
+            {
+              home-manager.useGlobalPkgs = true;
+              home-manager.useUserPackages = true;
+
+              home-manager.users.antoka = import ./home.nix;
+            }
+
+            ./hosts/${host}
+          ]
+          ++ extraModules;
+        };
+    in
     {
       formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.nixfmt;
 
-      nixosConfigurations.desktop = nixpkgs.lib.nixosSystem {
-        specialArgs = { inherit inputs; };
-        modules = [
-          ./common.nix
+      nixosConfigurations.desktop = mkHost "desktop" [
+        ({ pkgs, inputs, ... }: {
+          environment.systemPackages = [
+            inputs.opencode.packages.${pkgs.stdenv.hostPlatform.system}.default
+          ];
+        })
+      ];
 
-          ./modules/noctalia.nix
-          ./modules/truenas-shares.nix
-
-          ({ pkgs, inputs, ... }: {
-            environment.systemPackages = [
-              inputs.opencode.packages.${pkgs.stdenv.hostPlatform.system}.default
-            ];
-          })
-
-          home-manager.nixosModules.home-manager
-          {
-            home-manager.useGlobalPkgs = true;
-            home-manager.useUserPackages = true;
-
-            home-manager.users.antoka = import ./home.nix;
-          }
-
-          ./hosts/desktop
-        ];
-      };
-
-      nixosConfigurations.laptop = nixpkgs.lib.nixosSystem {
-        specialArgs = { inherit inputs; };
-        modules = [
-          ./common.nix
-
-          ./modules/noctalia.nix
-          ./modules/truenas-shares.nix
-
-          home-manager.nixosModules.home-manager
-          {
-            home-manager.useGlobalPkgs = true;
-            home-manager.useUserPackages = true;
-
-            home-manager.users.antoka = import ./home.nix;
-          }
-
-          ./hosts/laptop
-        ];
-      };
+      nixosConfigurations.laptop = mkHost "laptop" [ ];
     };
 }
