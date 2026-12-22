@@ -418,14 +418,17 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[x] L` (docs only)
 
 ### Step 21 — Refresh flake lock on current release
-- **Status:** `[ ]`
-- **Change:** `nix flake update` (stay on `nixos-26.05` / HM `release-26.05`); inspect changelog/`git diff flake.lock`.
+- **Status:** `[x]`
+- **Change:** `nix flake update` on 26.05/HM 26.05:
+  - nixpkgs `fa13731` (2026-10-31) → `9412c28` (2026-12-20)
+  - home-manager `24f2190` (2026-10-24) → `8427ce8` (2026-11-30)
+  - noctalia `9a20c4a` (2026-11-01) → `454e206` (2026-12-21)
 - **Verify:**
-  - Both `nix build`; `nix flake check`.
-  - Desktop switch; check niri, noctalia, audio, mounts, apps.
-  - Laptop switch when available; mark pending if not.
+  - `nix flake check` + both builds pass.
+  - Desktop switched; `/run/current-system` = `nixos-system-desktop-26.05.20261220.9412c28`; niri/noctalia/audio/mounts/apps confirmed working (kernel now 6.18.69, reboot later to boot it).
+  - Laptop: build verified; runtime catch-up pending.
 - **Commit:** `chore: update flake inputs`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[ ] L` (laptop runtime pending)
 
 ### Step 22 — Upgrade to NixOS 26.11 / HM 26.11
 - **Status:** `[ ]`
@@ -496,8 +499,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-22 | 19 | Enabled weekly Nix GC (`--delete-older-than 14d`) and `auto-optimise-store`; desktop timer/config verified; laptop runtime pending | `chore: enable automatic nix garbage collection` |
 | 2026-12-22 | 17–19 (L) | Laptop moved secret to `/etc/smb-secrets`, switched Phase 4, verified mounts, opencode v2.6.6, nix-gc timer + auto-optimise-store; **Phase 4 complete** | — |
 | 2026-12-22 | 20 | Added `README.md` with layout, rebuild/host selection, secrets and maintenance docs; no config changes | `docs: add README with build and maintenance instructions` |
+| 2026-12-22 | 21 | Refreshed lock on 26.05 (nixpkgs 2026-12-20, HM 2026-11-30, noctalia 2026-12-21); desktop switched + verified; laptop runtime pending | `chore: update flake inputs` |
 | | | | |
 
 ## Next action
 
-- **Step 21** on branch `refactor/phase-5-upgrade`: `nix flake update` staying on 26.05/HM 26.05; inspect lock diff; verify both builds + `nix flake check`; desktop switch and check niri/noctalia/audio/mounts/apps; laptop catch-up later; tick Step 21, commit + push.
+- **Step 22** on branch `refactor/phase-5-upgrade`: upgrade flake inputs to `nixos-26.11` + home-manager `release-26.11` (keep stateVersion 25.11), `nix flake update`, fix renamed options/warnings, `nix flake check` + both builds, desktop `nixos-rebuild boot` + reboot, verify login/niri/noctalia/audio/mounts/Steam; laptop catch-up + reboot verify; tick Step 22, commit + push, then merge PR #6 and close issue #1.
