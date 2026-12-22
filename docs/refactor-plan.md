@@ -395,13 +395,16 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[x] L` (identical derivation; builds only)
 
 ### Step 19 — Nix GC and store maintenance
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - Add `nix.gc = { automatic = true; dates = "weekly"; options = "--delete-older-than 14d"; };` (tune retention).
-  - Add `nix.settings.auto-optimise-store = true;` (or `nix.optimise.automatic = true`).
-- **Verify:** both `nix build`; desktop switch; `systemctl list-timers | grep nix-gc`; disk usage not immediately problematic.
+  - Added `nix.gc = { automatic = true; dates = "weekly"; options = "--delete-older-than 14d"; };` in `common.nix`.
+  - Added `nix.settings.auto-optimise-store = true;`.
+- **Verify:**
+  - `nix flake check` + both builds pass.
+  - Desktop switched; `systemctl list-timers --all | grep nix-gc` shows `nix-gc.timer` next run Mon 2026-12-28 00:00 CET, enabled; `nix show-config` shows `auto-optimise-store = true`.
+  - Laptop: build verified; runtime catch-up pending.
 - **Commit:** `chore: enable automatic nix garbage collection`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[ ] L` (laptop runtime pending)
 
 ### Step 20 — README / documentation (start Phase 5)
 - **Status:** `[ ]`
@@ -489,8 +492,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-22 | 16 | Refactored TrueNAS shares with `mkShare` + `genAttrs'` and dynamic uid/gid; generated config identical; all mounts accessible; no switch needed | `refactor: simplify truenas share definitions` |
 | 2026-12-22 | 17 | Moved SMB secret to `/etc/smb-secrets` (root:root 600), updated credentials path, added `docs/smb-secrets.md`; desktop mounts verified; laptop pending | `fix: keep SMB credentials outside the repository` |
 | 2026-12-22 | 18 | Replaced opencode subflake with `modules/opencode/package.nix` (v2.6.6, callPackage); removed input + nested lock; evaluated derivations unchanged | `refactor: package opencode without a nested flake` |
+| 2026-12-22 | 19 | Enabled weekly Nix GC (`--delete-older-than 14d`) and `auto-optimise-store`; desktop timer/config verified; laptop runtime pending | `chore: enable automatic nix garbage collection` |
 | | | | |
 
 ## Next action
 
-- **Step 19** on branch `refactor/phase-4-maintenance`: add automatic Nix GC (`nix.gc.automatic`, weekly, delete older than 14d, tunable) and store optimisation (`nix.settings.auto-optimise-store = true`) in `common.nix`; verify builds + desktop switch + `systemctl list-timers | grep nix-gc` (laptop rebuild check); tick Step 19, commit + push. Then laptop catch-up for Phase 4 (move/create `/etc/smb-secrets` first!) before merging PR #5.
+- **Laptop catch-up for Phase 4 before merging PR #5:** on laptop `git fetch origin && git switch refactor/phase-4-maintenance && git pull --ff-only`; **first move/create `/etc/smb-secrets`** (root:root 600, moved out of repo `smb-secrets`); `sudo nixos-rebuild switch --flake .`; check `ls /mnt/*` works, `opencode --version` = v2.6.6, `systemctl list-timers --all | grep nix-gc`, `nix show-config | grep auto-optimise-store`. Then mark Step 19 `L` + Phase 4 done (or record waived checks), merge PR #5, delete branch, and start **Phase 5** (`refactor/phase-5-upgrade`, Step 20).

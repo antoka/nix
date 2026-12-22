@@ -63,6 +63,13 @@
     "root"
     "antoka"
   ];
+  nix.settings.auto-optimise-store = true;
+
+  nix.gc = {
+    automatic = true;
+    dates = "weekly";
+    options = "--delete-older-than 14d";
+  };
   environment.systemPackages = with pkgs; [
     wget
     bibata-cursors
