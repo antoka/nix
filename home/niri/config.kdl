@@ -235,5 +235,3 @@ cursor {
     xcursor-theme "Bibata-Modern-Classic"
     xcursor-size 24
 }
-
-spawn-at-startup "noctalia"

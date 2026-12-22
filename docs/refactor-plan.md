@@ -276,16 +276,16 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[x] L` (laptop build only)
 
 ### Step 10 — Run noctalia as a systemd user service
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - Set `programs.noctalia.systemd.enable = true;`.
-  - Remove `spawn-at-startup "noctalia"` from `home/niri/config.kdl`.
+  - Set `programs.noctalia.systemd.enable = true;` in `home/noctalia.nix`.
+  - Removed `spawn-at-startup "noctalia"` from `home/niri/config.kdl`.
 - **Verify:**
-  - Both `nix build`; desktop switch (session restart/reboot).
-  - `systemctl --user status noctalia` active; `pgrep -a noctalia` shows exactly one instance.
-  - Bar/launcher/notifications work.
+  - `niri validate`, `nix flake check`, both `nix build` pass; evaluated unit has `WantedBy/PartOf/After = graphical-session.target`, `Restart = on-failure`, `X-Restart-Triggers` for config.toml.
+  - Desktop switched + relogged in; `systemctl --user` shows `noctalia` active/running (MainPID 1427), exactly one/systemd-managed instance; bar/launcher/notifications confirmed fine.
+  - Laptop: build verified; runtime switch **pending** (verify after pull/switch).
 - **Commit:** `feat: manage noctalia with a systemd user service`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[ ] L` (laptop runtime pending)
 
 ### Step 11 — Dedupe packages and move common user apps to HM (start Phase 3)
 - **Status:** `[ ]`
@@ -474,8 +474,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-22 | 7 | De-duplicated host config with `mkHost`; shared HM wiring; evaluated desktop toplevel identical to running system; checks/builds pass | `refactor: deduplicate host definitions with mkHost` |
 | 2026-12-22 | 8 | Split `home.nix` into `home/` modules (`default`, `alacritty`, `git`, `gtk`, `niri`, `vim`, `packages`); evaluated desktop toplevel unchanged | `refactor: split home configuration into modules` |
 | 2026-12-22 | 9 | Converted noctalia to `home/noctalia.nix` HM module; added HM `extraSpecialArgs`; pruned inactive theme keys; desktop switched and shell verified | `refactor: configure noctalia as a home-manager module` |
+| 2026-12-22 | 10 | Noctalia now systemd user service (`Restart=on-failure`, graphical-session target); removed niri spawn; desktop relogin verified active, one instance | `feat: manage noctalia with a systemd user service` |
 | | | | |
 
 ## Next action
 
-- **Step 10** on branch `refactor/phase-2-structure`: set `programs.noctalia.systemd.enable = true;` in `home/noctalia.nix`, remove `spawn-at-startup "noctalia"` from `home/niri/config.kdl`; verify both builds + `nix flake check`, desktop reboot/switch, `systemctl --user status noctalia`, exactly one noctalia process, bar/launcher/notifications work; tick Step 10, commit + push to the phase branch.
+- **Laptop catch-up before merging Phase 2 PR #3:** on laptop `git switch refactor/phase-2-structure && git pull --ff-only`, `sudo nixos-rebuild switch --flake .`, relogin/reboot, verify `systemctl --user is-active noctalia` and bar/launcher work; then mark Step 10 L verified, merge PR #3 into `main`, delete branch, and start **Phase 3** (`refactor/phase-3-packages`, Step 11).
