@@ -426,9 +426,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Verify:**
   - `nix flake check` + both builds pass.
   - Desktop switched; `/run/current-system` = `nixos-system-desktop-26.05.20261220.9412c28`; niri/noctalia/audio/mounts/apps confirmed working (kernel now 6.18.69, reboot later to boot it).
-  - Laptop: build verified; runtime catch-up pending.
+  - Laptop: build verified; runtime verified via Phase 5 26.11 catch-up (laptop switched straight to the final Phase 5 branch).
 - **Commit:** `chore: update flake inputs`
-- **Result:** `[x] D` `[ ] L` (laptop runtime pending)
+- **Result:** `[x] D` `[x] L`
 
 ### Step 22 — Upgrade to NixOS 26.11 / HM 26.11
 - **Status:** `[x]`
@@ -439,9 +439,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Verify:**
   - `nix flake check` + both builds pass (`nixos-system-desktop-26.11.20261220.1fbe61b`, laptop likewise); kernel 6.18.70, Steam 1.0.0.87.
   - Desktop: `nixos-rebuild boot` + reboot; login/lightdm, niri, noctalia, networking, mounts, Steam, apps all confirmed working by user.
-  - Laptop: catch-up + boot/reboot verification **pending** (branch + 26.11 switch).
+  - Laptop: caught up to Phase 5 branch, `nix flake check`, `nixos-rebuild boot` + reboot; login/niri/noctalia/mounts/apps verified.
 - **Commit:** `chore: upgrade to nixos 26.11 and home-manager 26.11`
-- **Result:** `[x] D` `[ ] L` (laptop runtime pending)
+- **Result:** `[x] D` `[x] L`
 
 ### Step 23 — Optional decisions / polish
 - **Status:** `[ ]`
@@ -500,8 +500,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-22 | 20 | Added `README.md` with layout, rebuild/host selection, secrets and maintenance docs; no config changes | `docs: add README with build and maintenance instructions` |
 | 2026-12-22 | 21 | Refreshed lock on 26.05 (nixpkgs 2026-12-20, HM 2026-11-30, noctalia 2026-12-21); desktop switched + verified; laptop runtime pending | `chore: update flake inputs` |
 | 2026-12-22 | 22 | Upgraded to NixOS/HM 26.11 (stateVersion kept 25.11); no warnings; desktop booted 26.11 and verified; laptop catch-up pending | `chore: upgrade to nixos 26.11 and home-manager 26.11` |
+| 2026-12-22 | 21–22 (L) | Laptop caught up to Phase 5 branch, booted 26.11, verified login/niri/noctalia/mounts/apps; **Phase 5 complete** | — |
 | | | | |
 
 ## Next action
 
-- **Laptop catch-up for Phase 5 before merging PR #6:** on laptop `git fetch origin --prune && git switch main && git pull --ff-only && git switch refactor/phase-5-upgrade && git pull --ff-only`; `nix flake check`; `sudo nixos-rebuild boot --flake .`; reboot; verify login/niri/noctalia/mounts (`/etc/smb-secrets` already in place); then mark Step 21–22 `L` verified, merge PR #6 (close issue #1), prune branch, and decide on optional Step 23.
+- **Maintenance refactor complete** (PR #6 merged, issue #1 closed). Optional **Step 23** follow-ups remain if desired: centralize `antoka` username references, locale/keyboard consistency decisions, firewall comment/loose mode, lint/CI, fonts to HM, greeter choice. Pick any on its own branch/PR.
