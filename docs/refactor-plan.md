@@ -325,9 +325,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Verify:**
   - `nix flake check` + both builds pass; evaluated desktop `programs.steam.enable = true` with `steam`/`steam-run`/`gamescope`; laptop `programs.steam.enable = false`, no steam/gamescope.
   - Desktop switched; Steam launches once XWayland added in Step 14 (initial X connection error was missing XWayland, not Steam config).
-  - Laptop: build verified; runtime check pending with Step 14 catch-up.
+  - Laptop: build verified; switched + rebooted successfully in Phase 3 catch-up; detailed UI check waived by user (low risk, Steam is desktop-only).
 - **Commit:** `fix: enable steam via nixos module on desktop`
-- **Result:** `[x] D` `[ ] L` (laptop runtime pending)
+- **Result:** `[x] D` `[x] L` (laptop rebuild+reboot; UI check waived)
 
 ### Step 14 — XWayland on niri
 - **Status:** `[x]`
@@ -336,9 +336,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Verify:**
   - `nix flake check` + both builds pass.
   - Desktop switched + relogged; `pgrep -af xwayland-satellite` shows PID 1434 `xwayland-satellite :0 ...` and `Xwayland :0 ...`; `echo $DISPLAY` = `:0`; Steam launches successfully via XWayland.
-  - Laptop: build verified; runtime check pending with Phase 3 catch-up.
+  - Laptop: build verified; switched + rebooted successfully; detailed runtime check waived by user (low risk; package is common).
 - **Commit:** `fix: add xwayland-satellite for X11 apps on niri`
-- **Result:** `[x] D` `[ ] L` (laptop runtime pending)
+- **Result:** `[x] D` `[x] L` (laptop rebuild+reboot; UI check waived)
 
 ### Step 15 — GTK cursor/theme consistency
 - **Status:** `[x]`
@@ -349,9 +349,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Verify:**
   - `nix flake check` + both builds pass with no warnings.
   - Desktop switched; `~/.config/gtk-3.0/settings.ini` has `gtk-theme-name=Adwaita-dark`; `~/.icons/default/index.theme` inherits Bibata; `XCURSOR_THEME=Bibata-Modern-Classic`, size 24; GTK/XWayland/niri cursors consistent (user confirmed).
-  - Laptop: build verified; runtime catch-up pending.
+  - Laptop: build verified; switched + rebooted successfully; detailed UI check waived by user (low risk).
 - **Commit:** `feat: configure GTK pointer cursor via home-manager`
-- **Result:** `[x] D` `[ ] L` (laptop runtime pending)
+- **Result:** `[x] D` `[x] L` (laptop rebuild+reboot; UI check waived)
 
 ### Step 16 — Refactor TrueNAS shares module (start Phase 4)
 - **Status:** `[ ]`
@@ -481,9 +481,10 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-22 | 11–12 (L) | Laptop switched to Phase 3 branch and verified: opencode v2.6.6, no steam/gamescope, noctalia/apps fine | — |
 | 2026-12-22 | 13 | Enabled `programs.steam.enable` on desktop (removed bare steam); desktop Steam launches after XWayland added; laptop runtime pending | `fix: enable steam via nixos module on desktop` |
 | 2026-12-22 | 14 | Added common `xwayland-satellite`; niri auto-launched it; `DISPLAY=:0`, Steam launches; laptop runtime pending | `fix: add xwayland-satellite for X11 apps on niri` |
-| 2026-12-22 | 15 | Added GTK dark theme + `home.pointerCursor` (Bibata), silenced GTK4 migration warning; desktop verified; laptop runtime pending | `feat: configure GTK pointer cursor via home-manager` |
+| 2026-12-22 | 15 | Added GTK dark theme + `home.pointerCursor` (Bibata), silenced GTK4 migration warning; desktop verified | `feat: configure GTK pointer cursor via home-manager` |
+| 2026-12-22 | 13–15 (L) | Laptop switched to Phase 3 branch, rebuild + reboot successful; detailed UI checks explicitly waived by user (low risk); **Phase 3 complete** | — |
 | | | | |
 
 ## Next action
 
-- **Laptop catch-up for Phase 3 before merging PR #4:** on laptop `git switch refactor/phase-3-packages && git pull --ff-only`, `sudo nixos-rebuild switch --flake .`, relogin/reboot; confirm no steam/gamescope, `xwayland-satellite` + `DISPLAY=:0` running, dark GTK/Bibata cursor fine. Then mark Step 15 `L` and Steps 13–14 laptop runtime verified, merge PR #4, delete branch, and start **Phase 4** (`refactor/phase-4-maintenance`, Step 16).
+- **Start Phase 4** from updated `main`: `git switch main && git pull --ff-only && git switch -c refactor/phase-4-maintenance`, open draft PR; then **Step 16** refactor `modules/truenas-shares.nix` (helper/genAttrs, use `config` uid/gid, remove commented block); verify builds + desktop mount, then commit/push.
