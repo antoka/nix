@@ -377,9 +377,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Verify:**
   - Desktop: `/etc/smb-secrets` is `-rw------- root:root`; file no longer exists in repo; mounts `/mnt/private`, `/mnt/media`, `/mnt/fenykeptar` all accessible after switch.
   - Both `nix flake check` + builds pass.
-  - Laptop: build verified; before Phase 4 catch-up create `/etc/smb-secrets` the same way, then switch + check mounts (**pending**).
+  - Laptop: secret moved to `/etc/smb-secrets` (root:root 600), switched, all mounts accessible.
 - **Commit:** `fix: keep SMB credentials outside the repository`
-- **Result:** `[x] D` `[ ] L` (laptop secret/mount check pending)
+- **Result:** `[x] D` `[x] L`
 
 ### Step 18 — Clean up opencode subflake
 - **Status:** `[x]`
@@ -402,9 +402,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Verify:**
   - `nix flake check` + both builds pass.
   - Desktop switched; `systemctl list-timers --all | grep nix-gc` shows `nix-gc.timer` next run Mon 2026-12-28 00:00 CET, enabled; `nix show-config` shows `auto-optimise-store = true`.
-  - Laptop: build verified; runtime catch-up pending.
+  - Laptop: switched; `nix-gc.timer` listed, `auto-optimise-store = true`, `opencode v2.6.6`, mounts OK.
 - **Commit:** `chore: enable automatic nix garbage collection`
-- **Result:** `[x] D` `[ ] L` (laptop runtime pending)
+- **Result:** `[x] D` `[x] L`
 
 ### Step 20 — README / documentation (start Phase 5)
 - **Status:** `[ ]`
@@ -493,8 +493,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-22 | 17 | Moved SMB secret to `/etc/smb-secrets` (root:root 600), updated credentials path, added `docs/smb-secrets.md`; desktop mounts verified; laptop pending | `fix: keep SMB credentials outside the repository` |
 | 2026-12-22 | 18 | Replaced opencode subflake with `modules/opencode/package.nix` (v2.6.6, callPackage); removed input + nested lock; evaluated derivations unchanged | `refactor: package opencode without a nested flake` |
 | 2026-12-22 | 19 | Enabled weekly Nix GC (`--delete-older-than 14d`) and `auto-optimise-store`; desktop timer/config verified; laptop runtime pending | `chore: enable automatic nix garbage collection` |
+| 2026-12-22 | 17–19 (L) | Laptop moved secret to `/etc/smb-secrets`, switched Phase 4, verified mounts, opencode v2.6.6, nix-gc timer + auto-optimise-store; **Phase 4 complete** | — |
 | | | | |
 
 ## Next action
 
-- **Laptop catch-up for Phase 4 before merging PR #5:** on laptop `git fetch origin && git switch refactor/phase-4-maintenance && git pull --ff-only`; **first move/create `/etc/smb-secrets`** (root:root 600, moved out of repo `smb-secrets`); `sudo nixos-rebuild switch --flake .`; check `ls /mnt/*` works, `opencode --version` = v2.6.6, `systemctl list-timers --all | grep nix-gc`, `nix show-config | grep auto-optimise-store`. Then mark Step 19 `L` + Phase 4 done (or record waived checks), merge PR #5, delete branch, and start **Phase 5** (`refactor/phase-5-upgrade`, Step 20).
+- **Start Phase 5** from updated `main`: `git switch main && git pull --ff-only && git switch -c refactor/phase-5-upgrade`, open draft PR; then **Step 20** add `README.md` (repo layout, hosts, build/switch commands, secret setup, docs link); verify no build impact; tick Step 20, commit + push.
