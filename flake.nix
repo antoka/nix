@@ -30,13 +30,13 @@
           modules = [
             ./common.nix
 
-            ./modules/noctalia.nix
             ./modules/truenas-shares.nix
 
             home-manager.nixosModules.home-manager
             {
               home-manager.useGlobalPkgs = true;
               home-manager.useUserPackages = true;
+              home-manager.extraSpecialArgs = { inherit inputs; };
 
               home-manager.users.antoka = import ./home;
             }

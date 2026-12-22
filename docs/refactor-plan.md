@@ -265,21 +265,15 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[x] L` (identical derivation; builds only)
 
 ### Step 9 — Convert noctalia to a Home Manager module
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - Turn `modules/noctalia.nix` into a Home Manager module:
-    ```nix
-    { inputs, ... }: {
-      imports = [ inputs.noctalia.homeModules.default ];
-      programs.noctalia = { enable = true; settings = { ... }; };
-    }
-    ```
-  - Import it from `home/default.nix` (or shared HM imports).
-  - Remove `home-manager.users.antoka = ...` wrapper and unused `pkgs` arg.
-  - Prune inactive theme keys: with `source = "community"`, drop `builtin` and `wallpaper_scheme` unless intentionally switching source later.
-- **Verify:** both `nix build`; desktop switch; noctalia bar/launcher/settings still work; config file validates at build (`checkConfig`).
+  - Moved `modules/noctalia.nix` to `home/noctalia.nix` as a pure Home Manager module (`{ inputs, ... }: { imports = [ inputs.noctalia.homeModules.default ]; programs.noctalia = ...; }`).
+  - Added `home-manager.extraSpecialArgs = { inherit inputs; };` in `flake.nix` so HM modules receive `inputs`.
+  - Imported `home/noctalia.nix` from `home/default.nix`; removed NixOS-level module entry and old wrapper/unused `pkgs` arg.
+  - Pruned inactive theme keys (`builtin`, `wallpaper_scheme`); generated `config.toml` now has only `community_palette = "Nord Aurora"`, `mode = "dark"`, `source = "community"`.
+- **Verify:** `nix flake check` + both builds pass (build-time noctalia config validation); desktop switched via `--flake .`; noctalia process running, bar/launcher/notifications confirmed working.
 - **Commit:** `refactor: configure noctalia as a home-manager module`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L` (laptop build only)
 
 ### Step 10 — Run noctalia as a systemd user service
 - **Status:** `[ ]`
@@ -479,8 +473,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-22 | 6 (L) | Laptop switched and verified: hostname `laptop`, `--flake .` auto-selection works, session/noctalia fine | — |
 | 2026-12-22 | 7 | De-duplicated host config with `mkHost`; shared HM wiring; evaluated desktop toplevel identical to running system; checks/builds pass | `refactor: deduplicate host definitions with mkHost` |
 | 2026-12-22 | 8 | Split `home.nix` into `home/` modules (`default`, `alacritty`, `git`, `gtk`, `niri`, `vim`, `packages`); evaluated desktop toplevel unchanged | `refactor: split home configuration into modules` |
+| 2026-12-22 | 9 | Converted noctalia to `home/noctalia.nix` HM module; added HM `extraSpecialArgs`; pruned inactive theme keys; desktop switched and shell verified | `refactor: configure noctalia as a home-manager module` |
 | | | | |
 
 ## Next action
 
-- **Step 9** on branch `refactor/phase-2-structure`: convert `modules/noctalia.nix` into a Home Manager module imported from `home/`; remove `home-manager.users.antoka` wrapper and unused `pkgs` arg; prune inactive theme keys (`builtin`, `wallpaper_scheme` with `source = "community"`); verify both builds + `nix flake check`, desktop switch + shell check; tick Step 9, commit + push to the phase branch.
+- **Step 10** on branch `refactor/phase-2-structure`: set `programs.noctalia.systemd.enable = true;` in `home/noctalia.nix`, remove `spawn-at-startup "noctalia"` from `home/niri/config.kdl`; verify both builds + `nix flake check`, desktop reboot/switch, `systemctl --user status noctalia`, exactly one noctalia process, bar/launcher/notifications work; tick Step 10, commit + push to the phase branch.

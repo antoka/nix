@@ -6,6 +6,7 @@
     ./git.nix
     ./gtk.nix
     ./niri.nix
+    ./noctalia.nix
     ./packages.nix
     ./vim.nix
   ];
