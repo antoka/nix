@@ -298,9 +298,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Verify:**
   - `nix flake check` + both builds pass.
   - Desktop switched; all moved commands resolve from `/etc/profiles/per-user/antoka/bin`; Alacritty/Nemo/Firefox launch fine (user confirmed).
-  - Laptop: build verified; runtime switch **pending**.
+  - Laptop switched to branch; moved apps/commands verified; apps launch fine.
 - **Commit:** `refactor: move user applications to home-manager`
-- **Result:** `[x] D` `[ ] L` (laptop runtime pending)
+- **Result:** `[x] D` `[x] L`
 
 ### Step 12 — Host-specific packages and services (gaming desktop-only)
 - **Status:** `[x]`
@@ -312,9 +312,10 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Verify:**
   - `nix flake check` + both builds pass.
   - Evaluated: desktop `enable32Bit = true` + systemPackages steam/gamescope + HM opencode; laptop `enable32Bit = false`, no steam/gamescope, HM opencode present.
-  - Desktop switched; `opencode --version` = v2.6.6, `steam`/`gamescope` present. Laptop runtime **pending**.
+  - Desktop switched; `opencode --version` = v2.6.6, `steam`/`gamescope` present.
+  - Laptop switched; `opencode --version` = v2.6.6; `steam`/`gamescope` absent as expected; noctalia active; apps fine.
 - **Commit:** `refactor: keep gaming packages desktop-only and split host config`
-- **Result:** `[x] D` `[ ] L` (laptop runtime pending)
+- **Result:** `[x] D` `[x] L`
 
 ### Step 13 — Steam proper integration (desktop only)
 - **Status:** `[ ]`
@@ -475,6 +476,7 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-22 | 10 (L) | Laptop switched to Phase 2 branch and verified noctalia service/shell working; **Phase 2 complete** | — |
 | 2026-12-22 | 11 | Deduped HM/system packages; moved user apps to `home/packages.nix`; desktop switched, commands/apps verified; laptop runtime pending | `refactor: move user applications to home-manager` |
 | 2026-12-22 | 12 | Gaming packages + 32-bit graphics moved to desktop host; opencode moved to common HM packages; printing/avahi/ollama stay common; desktop verified, laptop runtime pending | `refactor: keep gaming packages desktop-only and split host config` |
+| 2026-12-22 | 11–12 (L) | Laptop switched to Phase 3 branch and verified: opencode v2.6.6, no steam/gamescope, noctalia/apps fine | — |
 | | | | |
 
 ## Next action
