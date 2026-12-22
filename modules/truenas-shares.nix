@@ -21,7 +21,7 @@ let
       "x-systemd.idle-timeout=60"
       "x-systemd.device-timeout=5s"
       "x-systemd.mount-timeout=5s"
-      "credentials=/etc/nixos/smb-secrets"
+      "credentials=/etc/smb-secrets"
       "uid=${toString config.users.users.antoka.uid}"
       "gid=${toString config.users.groups.users.gid}"
     ];

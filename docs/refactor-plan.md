@@ -368,18 +368,18 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[x] L` (identical derivation; laptop build only)
 
 ### Step 17 — Move SMB credentials out of repo tree
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - Move `smb-secrets` to `/etc/smb-secrets` (root-owned, mode `600`) — or `/var/lib/...` outside `/etc/nixos` symlink.
-  - Update all `credentials=` options to the new path.
-  - Update `smb-secrets-template`/README with setup instructions.
-  - Optional future: migrate to `sops-nix` or `agenix` (separate step if desired).
+  - Moved desktop secret from repo working tree (`~/.config/nix/smb-secrets`) to `/etc/smb-secrets`, root:root, mode 600.
+  - Updated `credentials=/etc/smb-secrets` in `modules/truenas-shares.nix`.
+  - Added `docs/smb-secrets.md` with per-host setup instructions; template kept plain for CIFS parser compatibility.
+  - Optional future: migrate to `sops-nix` / `agenix` (not doing now).
 - **Verify:**
-  - Confirm secret not in repo (`git status`, `git check-ignore` no longer relevant if moved).
-  - Both `nix build`; desktop switch; mount `/mnt/media` works; recreate `smb-secrets` not required from repo.
-  - On laptop, ensure `/etc/smb-secrets` exists (manual copy) before switching, or mark pending.
+  - Desktop: `/etc/smb-secrets` is `-rw------- root:root`; file no longer exists in repo; mounts `/mnt/private`, `/mnt/media`, `/mnt/fenykeptar` all accessible after switch.
+  - Both `nix flake check` + builds pass.
+  - Laptop: build verified; before Phase 4 catch-up create `/etc/smb-secrets` the same way, then switch + check mounts (**pending**).
 - **Commit:** `fix: keep SMB credentials outside the repository`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[ ] L` (laptop secret/mount check pending)
 
 ### Step 18 — Clean up opencode subflake
 - **Status:** `[ ]`
@@ -485,8 +485,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-22 | 15 | Added GTK dark theme + `home.pointerCursor` (Bibata), silenced GTK4 migration warning; desktop verified | `feat: configure GTK pointer cursor via home-manager` |
 | 2026-12-22 | 13–15 (L) | Laptop switched to Phase 3 branch, rebuild + reboot successful; detailed UI checks explicitly waived by user (low risk); **Phase 3 complete** | — |
 | 2026-12-22 | 16 | Refactored TrueNAS shares with `mkShare` + `genAttrs'` and dynamic uid/gid; generated config identical; all mounts accessible; no switch needed | `refactor: simplify truenas share definitions` |
+| 2026-12-22 | 17 | Moved SMB secret to `/etc/smb-secrets` (root:root 600), updated credentials path, added `docs/smb-secrets.md`; desktop mounts verified; laptop pending | `fix: keep SMB credentials outside the repository` |
 | | | | |
 
 ## Next action
 
-- **Step 17** on branch `refactor/phase-4-maintenance`: move `smb-secrets` out of the repo to `/etc/smb-secrets` (root:root 600), update `credentials=` in `modules/truenas-shares.nix`, update `smb-secrets-template`/docs; verify secret absent from repo, both builds, desktop mounts work, laptop note to create secret before switching; tick Step 17, commit + push.
+- **Step 18** on branch `refactor/phase-4-maintenance`: remove the local `modules/opencode` subflake and lock, replace with plain `modules/opencode/package.nix` called via `callPackage` (keep v2.6.6) or switch to `pkgs.opencode`; update `flake.nix` inputs/modules and `home/packages.nix`; verify both builds + `opencode --version`; tick Step 18, commit + push.
