@@ -431,18 +431,17 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[ ] L` (laptop runtime pending)
 
 ### Step 22 — Upgrade to NixOS 26.11 / HM 26.11
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - Update input URLs in `flake.nix`: `nixos-26.11`, `release-26.11` (keep `stateVersion = "25.11"` in system/home).
-  - `nix flake update`; fix any renamed options/warnings; run `nix flake check`.
-  - Read release notes / evaluate warnings before switching.
+  - Updated `flake.nix` input URLs to `nixos-26.11` / `release-26.11`; kept `stateVersion = "25.11"` in system + home.
+  - `nix flake update`: nixpkgs `1fbe61b` (26.11, 2026-12-20), home-manager `9119e11` (26.11, 2026-12-19), noctalia unchanged `454e206`.
+  - No renamed options or evaluation warnings needed fixing.
 - **Verify:**
-  - Both `nix build`; `nix flake check`; desktop `sudo nixos-rebuild boot --flake .#desktop` then reboot (safer for release jump).
-  - Check login/lightdm, niri, noctalia, networking, mounts, Steam (desktop only).
-  - Confirm laptop still has no Steam/gaming packages.
-  - Laptop switch/reboot when available.
+  - `nix flake check` + both builds pass (`nixos-system-desktop-26.11.20261220.1fbe61b`, laptop likewise); kernel 6.18.70, Steam 1.0.0.87.
+  - Desktop: `nixos-rebuild boot` + reboot; login/lightdm, niri, noctalia, networking, mounts, Steam, apps all confirmed working by user.
+  - Laptop: catch-up + boot/reboot verification **pending** (branch + 26.11 switch).
 - **Commit:** `chore: upgrade to nixos 26.11 and home-manager 26.11`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[ ] L` (laptop runtime pending)
 
 ### Step 23 — Optional decisions / polish
 - **Status:** `[ ]`
@@ -500,8 +499,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-22 | 17–19 (L) | Laptop moved secret to `/etc/smb-secrets`, switched Phase 4, verified mounts, opencode v2.6.6, nix-gc timer + auto-optimise-store; **Phase 4 complete** | — |
 | 2026-12-22 | 20 | Added `README.md` with layout, rebuild/host selection, secrets and maintenance docs; no config changes | `docs: add README with build and maintenance instructions` |
 | 2026-12-22 | 21 | Refreshed lock on 26.05 (nixpkgs 2026-12-20, HM 2026-11-30, noctalia 2026-12-21); desktop switched + verified; laptop runtime pending | `chore: update flake inputs` |
+| 2026-12-22 | 22 | Upgraded to NixOS/HM 26.11 (stateVersion kept 25.11); no warnings; desktop booted 26.11 and verified; laptop catch-up pending | `chore: upgrade to nixos 26.11 and home-manager 26.11` |
 | | | | |
 
 ## Next action
 
-- **Step 22** on branch `refactor/phase-5-upgrade`: upgrade flake inputs to `nixos-26.11` + home-manager `release-26.11` (keep stateVersion 25.11), `nix flake update`, fix renamed options/warnings, `nix flake check` + both builds, desktop `nixos-rebuild boot` + reboot, verify login/niri/noctalia/audio/mounts/Steam; laptop catch-up + reboot verify; tick Step 22, commit + push, then merge PR #6 and close issue #1.
+- **Laptop catch-up for Phase 5 before merging PR #6:** on laptop `git fetch origin --prune && git switch main && git pull --ff-only && git switch refactor/phase-5-upgrade && git pull --ff-only`; `nix flake check`; `sudo nixos-rebuild boot --flake .`; reboot; verify login/niri/noctalia/mounts (`/etc/smb-secrets` already in place); then mark Step 21–22 `L` verified, merge PR #6 (close issue #1), prune branch, and decide on optional Step 23.
