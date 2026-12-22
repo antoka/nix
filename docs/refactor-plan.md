@@ -7,7 +7,8 @@ Umbrella issue: #1 (https://github.com/antoka/nix/issues/1)
 Phase 1 PR: #2 (https://github.com/antoka/nix/pull/2) — merged
 Phase 2 PR: #3 (https://github.com/antoka/nix/pull/3) — merged
 Phase 3 PR: #4 (https://github.com/antoka/nix/pull/4) — merged
-Phase 4 PR: #5 (https://github.com/antoka/nix/pull/5)
+Phase 4 PR: #5 (https://github.com/antoka/nix/pull/5) — merged
+Phase 5 PR: #6 (https://github.com/antoka/nix/pull/6)
 Default branch: `main` (stays at the last configuration verified on both machines)
 Workflow: one branch + draft PR per phase (see "GitHub workflow" below), one commit per step
 Current machine: `desktop` (root UUID `3b4706a7-…` matches `hosts/desktop/hardware-configuration.nix`)
@@ -407,38 +408,40 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[x] L`
 
 ### Step 20 — README / documentation (start Phase 5)
-- **Status:** `[ ]`
-- **Branch:** merge Phase 4 PR first; then from updated `main`: `git switch -c refactor/phase-5-upgrade`; open draft PR (with `Closes #<issue>` once it's the final PR).
+- **Status:** `[x]`
+- **Branch:** `refactor/phase-5-upgrade` (Phase 5 PR #6; use `Closes #1` if this is the final PR)
 - **Change:**
-  - Add `README.md` with repo layout, host names, build/switch commands, secret setup, laptop/desktop notes.
-  - Link/update `docs/refactor-plan.md`; keep it as historical log or remove after completion (decide at the end).
-- **Verify:** docs accurate (commands copy-pasteable); no build impact.
+  - Added `README.md`: repo layout, host names/auto-selection, build/switch/check/format commands, secrets, maintenance (GC/optimise), desktop-only gaming, noctalia/XWayland notes.
+  - Linked `docs/refactor-plan.md` and `docs/smb-secrets.md`; keep the plan as a historical log for now.
+- **Verify:** commands are copy-pasteable and match current config; no build impact.
 - **Commit:** `docs: add README with build and maintenance instructions`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L` (docs only)
 
 ### Step 21 — Refresh flake lock on current release
-- **Status:** `[ ]`
-- **Change:** `nix flake update` (stay on `nixos-26.05` / HM `release-26.05`); inspect changelog/`git diff flake.lock`.
+- **Status:** `[x]`
+- **Change:** `nix flake update` on 26.05/HM 26.05:
+  - nixpkgs `fa13731` (2026-10-31) → `9412c28` (2026-12-20)
+  - home-manager `24f2190` (2026-10-24) → `8427ce8` (2026-11-30)
+  - noctalia `9a20c4a` (2026-11-01) → `454e206` (2026-12-21)
 - **Verify:**
-  - Both `nix build`; `nix flake check`.
-  - Desktop switch; check niri, noctalia, audio, mounts, apps.
-  - Laptop switch when available; mark pending if not.
+  - `nix flake check` + both builds pass.
+  - Desktop switched; `/run/current-system` = `nixos-system-desktop-26.05.20261220.9412c28`; niri/noctalia/audio/mounts/apps confirmed working (kernel now 6.18.69, reboot later to boot it).
+  - Laptop: build verified; runtime verified via Phase 5 26.11 catch-up (laptop switched straight to the final Phase 5 branch).
 - **Commit:** `chore: update flake inputs`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L`
 
 ### Step 22 — Upgrade to NixOS 26.11 / HM 26.11
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - Update input URLs in `flake.nix`: `nixos-26.11`, `release-26.11` (keep `stateVersion = "25.11"` in system/home).
-  - `nix flake update`; fix any renamed options/warnings; run `nix flake check`.
-  - Read release notes / evaluate warnings before switching.
+  - Updated `flake.nix` input URLs to `nixos-26.11` / `release-26.11`; kept `stateVersion = "25.11"` in system + home.
+  - `nix flake update`: nixpkgs `1fbe61b` (26.11, 2026-12-20), home-manager `9119e11` (26.11, 2026-12-19), noctalia unchanged `454e206`.
+  - No renamed options or evaluation warnings needed fixing.
 - **Verify:**
-  - Both `nix build`; `nix flake check`; desktop `sudo nixos-rebuild boot --flake .#desktop` then reboot (safer for release jump).
-  - Check login/lightdm, niri, noctalia, networking, mounts, Steam (desktop only).
-  - Confirm laptop still has no Steam/gaming packages.
-  - Laptop switch/reboot when available.
+  - `nix flake check` + both builds pass (`nixos-system-desktop-26.11.20261220.1fbe61b`, laptop likewise); kernel 6.18.70, Steam 1.0.0.87.
+  - Desktop: `nixos-rebuild boot` + reboot; login/lightdm, niri, noctalia, networking, mounts, Steam, apps all confirmed working by user.
+  - Laptop: caught up to Phase 5 branch, `nix flake check`, `nixos-rebuild boot` + reboot; login/niri/noctalia/mounts/apps verified.
 - **Commit:** `chore: upgrade to nixos 26.11 and home-manager 26.11`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L`
 
 ### Step 23 — Optional decisions / polish
 - **Status:** `[ ]`
@@ -494,8 +497,12 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-22 | 18 | Replaced opencode subflake with `modules/opencode/package.nix` (v2.6.6, callPackage); removed input + nested lock; evaluated derivations unchanged | `refactor: package opencode without a nested flake` |
 | 2026-12-22 | 19 | Enabled weekly Nix GC (`--delete-older-than 14d`) and `auto-optimise-store`; desktop timer/config verified; laptop runtime pending | `chore: enable automatic nix garbage collection` |
 | 2026-12-22 | 17–19 (L) | Laptop moved secret to `/etc/smb-secrets`, switched Phase 4, verified mounts, opencode v2.6.6, nix-gc timer + auto-optimise-store; **Phase 4 complete** | — |
+| 2026-12-22 | 20 | Added `README.md` with layout, rebuild/host selection, secrets and maintenance docs; no config changes | `docs: add README with build and maintenance instructions` |
+| 2026-12-22 | 21 | Refreshed lock on 26.05 (nixpkgs 2026-12-20, HM 2026-11-30, noctalia 2026-12-21); desktop switched + verified; laptop runtime pending | `chore: update flake inputs` |
+| 2026-12-22 | 22 | Upgraded to NixOS/HM 26.11 (stateVersion kept 25.11); no warnings; desktop booted 26.11 and verified; laptop catch-up pending | `chore: upgrade to nixos 26.11 and home-manager 26.11` |
+| 2026-12-22 | 21–22 (L) | Laptop caught up to Phase 5 branch, booted 26.11, verified login/niri/noctalia/mounts/apps; **Phase 5 complete** | — |
 | | | | |
 
 ## Next action
 
-- **Start Phase 5** from updated `main`: `git switch main && git pull --ff-only && git switch -c refactor/phase-5-upgrade`, open draft PR; then **Step 20** add `README.md` (repo layout, hosts, build/switch commands, secret setup, docs link); verify no build impact; tick Step 20, commit + push.
+- **Maintenance refactor complete** (PR #6 merged, issue #1 closed). Optional **Step 23** follow-ups remain if desired: centralize `antoka` username references, locale/keyboard consistency decisions, firewall comment/loose mode, lint/CI, fonts to HM, greeter choice. Pick any on its own branch/PR.
