@@ -6,7 +6,8 @@ Repo remote: `origin` = `git@github.com:antoka/nix.git`
 Umbrella issue: #1 (https://github.com/antoka/nix/issues/1)
 Phase 1 PR: #2 (https://github.com/antoka/nix/pull/2) — merged
 Phase 2 PR: #3 (https://github.com/antoka/nix/pull/3) — merged
-Phase 3 PR: #4 (https://github.com/antoka/nix/pull/4)
+Phase 3 PR: #4 (https://github.com/antoka/nix/pull/4) — merged
+Phase 4 PR: #5 (https://github.com/antoka/nix/pull/5)
 Default branch: `main` (stays at the last configuration verified on both machines)
 Workflow: one branch + draft PR per phase (see "GitHub workflow" below), one commit per step
 Current machine: `desktop` (root UUID `3b4706a7-…` matches `hosts/desktop/hardware-configuration.nix`)
@@ -354,51 +355,56 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[x] L` (laptop rebuild+reboot; UI check waived)
 
 ### Step 16 — Refactor TrueNAS shares module (start Phase 4)
-- **Status:** `[ ]`
-- **Branch:** merge Phase 3 PR first; then from updated `main`: `git switch -c refactor/phase-4-maintenance`; open draft PR.
+- **Status:** `[x]`
+- **Branch:** `refactor/phase-4-maintenance` (Phase 4 PR #5)
 - **Change:**
-  - Replace three copied `fileSystems` blocks with a helper / `lib.genAttrs` mapping over `["private" "media" "fenykeptar"]`.
-  - Use `config.users.users.antoka.uid` and `config.users.groups.users.gid` instead of hardcoded `1000`/`100` (module takes `config`).
-  - Remove commented old block (`lines 7-13`).
+  - Replaced three copied `fileSystems` blocks with `mkShare` helper + `lib.genAttrs'` over `[ "private" "media" "fenykeptar" ]`.
+  - Used `config.users.users.antoka.uid` and `config.users.groups.users.gid` instead of hardcoded `1000`/`100`; re-added `config`/`lib` args.
+  - Removed commented old block; options list unchanged (still `/etc/nixos/smb-secrets` until Step 17).
 - **Verify:**
-  - Both `nix build`; inspect generated mount config (`nix eval` or after switch `systemctl cat mnt-media.mount` / `/etc/fstab`).
-  - Desktop switch; `ls /mnt/media` (automount) works; unmount after idle works.
+  - `nix flake check` + both builds pass; generated `/mnt/*` options equal previous (`uid=1000`, `gid=100`, same automount options).
+  - Evaluated desktop toplevel byte-identical to `/run/current-system` → no switch needed; `ls /mnt/private`, `/mnt/media`, `/mnt/fenykeptar` all succeeded via automount.
 - **Commit:** `refactor: simplify truenas share definitions`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L` (identical derivation; laptop build only)
 
 ### Step 17 — Move SMB credentials out of repo tree
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - Move `smb-secrets` to `/etc/smb-secrets` (root-owned, mode `600`) — or `/var/lib/...` outside `/etc/nixos` symlink.
-  - Update all `credentials=` options to the new path.
-  - Update `smb-secrets-template`/README with setup instructions.
-  - Optional future: migrate to `sops-nix` or `agenix` (separate step if desired).
+  - Moved desktop secret from repo working tree (`~/.config/nix/smb-secrets`) to `/etc/smb-secrets`, root:root, mode 600.
+  - Updated `credentials=/etc/smb-secrets` in `modules/truenas-shares.nix`.
+  - Added `docs/smb-secrets.md` with per-host setup instructions; template kept plain for CIFS parser compatibility.
+  - Optional future: migrate to `sops-nix` / `agenix` (not doing now).
 - **Verify:**
-  - Confirm secret not in repo (`git status`, `git check-ignore` no longer relevant if moved).
-  - Both `nix build`; desktop switch; mount `/mnt/media` works; recreate `smb-secrets` not required from repo.
-  - On laptop, ensure `/etc/smb-secrets` exists (manual copy) before switching, or mark pending.
+  - Desktop: `/etc/smb-secrets` is `-rw------- root:root`; file no longer exists in repo; mounts `/mnt/private`, `/mnt/media`, `/mnt/fenykeptar` all accessible after switch.
+  - Both `nix flake check` + builds pass.
+  - Laptop: secret moved to `/etc/smb-secrets` (root:root 600), switched, all mounts accessible.
 - **Commit:** `fix: keep SMB credentials outside the repository`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L`
 
 ### Step 18 — Clean up opencode subflake
-- **Status:** `[ ]`
-- **Change (choose one):**
-  - **Option A (recommended if version is fine):** use `pkgs.opencode` from nixpkgs; remove `modules/opencode` flake input from `flake.nix` and lock, install via HM/host package list.
-  - **Option B (keep 2.6.6):** convert derivation to `modules/opencode/package.nix` (plain function/callPackage), remove nested `flake.nix`, `flake.lock`, and parent input; install `pkgs.callPackage ./modules/opencode/package.nix {}`.
-  - Either way delete `modules/opencode/flake.lock`.
+- **Status:** `[x]`
+- **Choice:** Option B — keep v2.6.6 (pinned nixpkgs `pkgs.opencode` is only 1.15.10).
+- **Change:**
+  - Converted `modules/opencode/flake.nix` → `modules/opencode/package.nix` as plain `callPackage` derivation (`version = "2.6.6"`, same hashes/assets/unpack/install/meta; dropped unused `apps` output).
+  - Removed `modules/opencode/flake.lock`, `modules/opencode/flake.nix`, and the `opencode` flake input from `flake.nix`.
+  - Ran `nix flake lock --offline` to drop the `opencode` input nodes from `flake.lock`.
+  - `home/packages.nix` now uses `pkgs.callPackage ../modules/opencode/package.nix { }`; removed now-unused `inputs` arg there.
 - **Verify:**
-  - Both `nix build`; desktop switch; `opencode --version` reports expected version.
+  - `nix flake check` + both builds pass; evaluated desktop toplevel byte-identical to `/run/current-system`, so no switch needed; HM opencode package count = 1; `opencode --version` remains `v2.6.6`.
 - **Commit:** `refactor: package opencode without a nested flake`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L` (identical derivation; builds only)
 
 ### Step 19 — Nix GC and store maintenance
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - Add `nix.gc = { automatic = true; dates = "weekly"; options = "--delete-older-than 14d"; };` (tune retention).
-  - Add `nix.settings.auto-optimise-store = true;` (or `nix.optimise.automatic = true`).
-- **Verify:** both `nix build`; desktop switch; `systemctl list-timers | grep nix-gc`; disk usage not immediately problematic.
+  - Added `nix.gc = { automatic = true; dates = "weekly"; options = "--delete-older-than 14d"; };` in `common.nix`.
+  - Added `nix.settings.auto-optimise-store = true;`.
+- **Verify:**
+  - `nix flake check` + both builds pass.
+  - Desktop switched; `systemctl list-timers --all | grep nix-gc` shows `nix-gc.timer` next run Mon 2026-12-28 00:00 CET, enabled; `nix show-config` shows `auto-optimise-store = true`.
+  - Laptop: switched; `nix-gc.timer` listed, `auto-optimise-store = true`, `opencode v2.6.6`, mounts OK.
 - **Commit:** `chore: enable automatic nix garbage collection`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L`
 
 ### Step 20 — README / documentation (start Phase 5)
 - **Status:** `[ ]`
@@ -483,8 +489,13 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-22 | 14 | Added common `xwayland-satellite`; niri auto-launched it; `DISPLAY=:0`, Steam launches; laptop runtime pending | `fix: add xwayland-satellite for X11 apps on niri` |
 | 2026-12-22 | 15 | Added GTK dark theme + `home.pointerCursor` (Bibata), silenced GTK4 migration warning; desktop verified | `feat: configure GTK pointer cursor via home-manager` |
 | 2026-12-22 | 13–15 (L) | Laptop switched to Phase 3 branch, rebuild + reboot successful; detailed UI checks explicitly waived by user (low risk); **Phase 3 complete** | — |
+| 2026-12-22 | 16 | Refactored TrueNAS shares with `mkShare` + `genAttrs'` and dynamic uid/gid; generated config identical; all mounts accessible; no switch needed | `refactor: simplify truenas share definitions` |
+| 2026-12-22 | 17 | Moved SMB secret to `/etc/smb-secrets` (root:root 600), updated credentials path, added `docs/smb-secrets.md`; desktop mounts verified; laptop pending | `fix: keep SMB credentials outside the repository` |
+| 2026-12-22 | 18 | Replaced opencode subflake with `modules/opencode/package.nix` (v2.6.6, callPackage); removed input + nested lock; evaluated derivations unchanged | `refactor: package opencode without a nested flake` |
+| 2026-12-22 | 19 | Enabled weekly Nix GC (`--delete-older-than 14d`) and `auto-optimise-store`; desktop timer/config verified; laptop runtime pending | `chore: enable automatic nix garbage collection` |
+| 2026-12-22 | 17–19 (L) | Laptop moved secret to `/etc/smb-secrets`, switched Phase 4, verified mounts, opencode v2.6.6, nix-gc timer + auto-optimise-store; **Phase 4 complete** | — |
 | | | | |
 
 ## Next action
 
-- **Start Phase 4** from updated `main`: `git switch main && git pull --ff-only && git switch -c refactor/phase-4-maintenance`, open draft PR; then **Step 16** refactor `modules/truenas-shares.nix` (helper/genAttrs, use `config` uid/gid, remove commented block); verify builds + desktop mount, then commit/push.
+- **Start Phase 5** from updated `main`: `git switch main && git pull --ff-only && git switch -c refactor/phase-5-upgrade`, open draft PR; then **Step 20** add `README.md` (repo layout, hosts, build/switch commands, secret setup, docs link); verify no build impact; tick Step 20, commit + push.

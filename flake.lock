@@ -57,28 +57,11 @@
         "type": "github"
       }
     },
-    "opencode": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "path": "./modules/opencode",
-        "type": "path"
-      },
-      "original": {
-        "path": "./modules/opencode",
-        "type": "path"
-      },
-      "parent": []
-    },
     "root": {
       "inputs": {
         "home-manager": "home-manager",
         "nixpkgs": "nixpkgs",
-        "noctalia": "noctalia",
-        "opencode": "opencode"
+        "noctalia": "noctalia"
       }
     }
   },

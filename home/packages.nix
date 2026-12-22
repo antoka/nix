@@ -1,5 +1,8 @@
-{ pkgs, inputs, ... }:
+{ pkgs, ... }:
 
+let
+  opencode = pkgs.callPackage ../modules/opencode/package.nix { };
+in
 {
   home.packages = with pkgs; [
     croc
@@ -21,7 +24,7 @@
     signal-desktop
     thunderbird
     vscode
-    inputs.opencode.packages.${pkgs.stdenv.hostPlatform.system}.default
+    opencode
     (python3.withPackages (
       python-pkgs: with python-pkgs; [
         libzim
