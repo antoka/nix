@@ -4,7 +4,8 @@ Created: 2026-12-21
 Repo: `/home/antoka/.config/nix` (also `/etc/nixos` symlink)
 Repo remote: `origin` = `git@github.com:antoka/nix.git`
 Umbrella issue: #1 (https://github.com/antoka/nix/issues/1)
-Phase 1 PR: #2 (https://github.com/antoka/nix/pull/2)
+Phase 1 PR: #2 (https://github.com/antoka/nix/pull/2) — merged
+Phase 2 PR: #3 (https://github.com/antoka/nix/pull/3)
 Default branch: `main` (stays at the last configuration verified on both machines)
 Workflow: one branch + draft PR per phase (see "GitHub workflow" below), one commit per step
 Current machine: `desktop` (root UUID `3b4706a7-…` matches `hosts/desktop/hardware-configuration.nix`)
@@ -229,70 +230,62 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[x] L` (laptop build only)
 
 ### Step 6 — Per-host modules + correct hostnames (start Phase 2)
-- **Status:** `[ ]`
-- **Branch:** merge Phase 1 PR first; then from updated `main`: `git switch -c refactor/phase-2-structure`; open draft PR.
+- **Status:** `[x]`
+- **Branch:** `refactor/phase-2-structure` (Phase 2 PR #3)
 - **Change:**
-  - Create `hosts/desktop/default.nix` and `hosts/laptop/default.nix`:
-    - import `./hardware-configuration.nix`
-    - set `networking.hostName = "desktop"` / `"laptop"`.
-  - Remove `networking.hostName = "nixos";` from `common.nix`.
-  - Update `flake.nix` host module lists to include `./hosts/<name>` and drop direct hardware imports.
+  - Created `hosts/desktop/default.nix` and `hosts/laptop/default.nix`: each imports `./hardware-configuration.nix` and sets `networking.hostName` to `desktop` / `laptop`.
+  - Removed `networking.hostName = "nixos";` from `common.nix`.
+  - Updated `flake.nix` host module lists to `./hosts/desktop` / `./hosts/laptop`.
 - **Verify:**
-  - Both `nix build` commands.
-  - Desktop: `sudo nixos-rebuild switch --flake .#desktop` (explicit `#desktop` needed once because current hostname is still `nixos`), then `hostnamectl` shows `desktop`.
-  - After that, verify `sudo nixos-rebuild switch --flake .` works without `#desktop` (hostname auto-selection).
-  - Laptop: when available run `sudo nixos-rebuild switch --flake .#laptop` once, verify `hostnamectl` shows `laptop` and then `--flake .` without attr works; otherwise mark `L pending`.
+  - Both `nix build` commands pass; evaluated hostnames are `desktop`/`laptop`.
+  - Desktop: switched explicitly with `--flake .#desktop`, then `--flake .` without attr succeeded; `hostnamectl` shows `desktop`; `/run/current-system` equals `nixosConfigurations.desktop.config.system.build.toplevel` (and differs from laptop path).
+  - Laptop: runtime switched with `--flake .#laptop`, then `--flake .` auto-selection verified; `hostnamectl` = `laptop`; noctalia/session working.
 - **Commit:** `fix: give each host a distinct hostname via host modules`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L`
 
 ### Step 7 — De-duplicate host definitions in `flake.nix`
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - Add a `mkHost` helper in `flake.nix` to build `nixosConfigurations.desktop` and `.laptop` with shared modules + `./hosts/<name>`.
-  - Move shared HM wiring (`home-manager.useGlobalPkgs`, `useUserPackages`, `users.antoka = import ./home.nix`) into one shared module/place.
-  - Keep behaviour identical; move the opencode install to Step 11/12 (still only desktop until then) or keep it inline temporarily.
-- **Verify:** both `nix build`; `git diff` carefully; desktop `switch` (should be a no-op change).
+  - Added `mkHost` helper in `flake.nix` (shared modules + HM wiring + `./hosts/${host}` + extra modules).
+  - Moved shared Home Manager wiring (`useGlobalPkgs`, `useUserPackages`, `users.antoka = import ./home.nix`) into `mkHost`.
+  - Simplified `outputs` destructuring to `{ nixpkgs, home-manager, ... }@inputs`.
+  - Kept opencode install as a desktop-only extra module for now (moved in Step 11/12).
+- **Verify:** `nix flake check` + both `nix build` pass; evaluated toplevel for desktop is byte-identical to `/run/current-system`, so no runtime switch was needed; laptop build passes.
 - **Commit:** `refactor: deduplicate host definitions with mkHost`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L` (identical derivation; builds only)
 
 ### Step 8 — Split `home.nix` into modules
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - Create `home/default.nix` importing `home/niri.nix`, `home/gtk.nix`, `home/git.nix`, `home/vim.nix`, `home/alacritty.nix`, `home/packages.nix` (packages can stay in default initially).
-  - `flake.nix` HM entry imports `./home` instead of `./home.nix`.
-  - Move existing blocks verbatim; no behaviour change.
-- **Verify:** both `nix build`; desktop switch; launch alacritty/niri shortcuts still work; HM config same.
+  - Created `home/default.nix` (username/homeDirectory/stateVersion + imports) and modules `home/alacritty.nix`, `home/git.nix`, `home/gtk.nix`, `home/niri.nix`, `home/vim.nix`, `home/packages.nix` (placeholder for Step 11).
+  - Updated `flake.nix` HM entry to `import ./home`; removed old `home.nix`.
+  - Moves were verbatim; no behaviour change.
+- **Verify:** `nix flake check` + both `nix build` pass; desktop evaluated toplevel identical to `/run/current-system`, so no switch needed; laptop build passes.
 - **Commit:** `refactor: split home configuration into modules`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L` (identical derivation; builds only)
 
 ### Step 9 — Convert noctalia to a Home Manager module
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - Turn `modules/noctalia.nix` into a Home Manager module:
-    ```nix
-    { inputs, ... }: {
-      imports = [ inputs.noctalia.homeModules.default ];
-      programs.noctalia = { enable = true; settings = { ... }; };
-    }
-    ```
-  - Import it from `home/default.nix` (or shared HM imports).
-  - Remove `home-manager.users.antoka = ...` wrapper and unused `pkgs` arg.
-  - Prune inactive theme keys: with `source = "community"`, drop `builtin` and `wallpaper_scheme` unless intentionally switching source later.
-- **Verify:** both `nix build`; desktop switch; noctalia bar/launcher/settings still work; config file validates at build (`checkConfig`).
+  - Moved `modules/noctalia.nix` to `home/noctalia.nix` as a pure Home Manager module (`{ inputs, ... }: { imports = [ inputs.noctalia.homeModules.default ]; programs.noctalia = ...; }`).
+  - Added `home-manager.extraSpecialArgs = { inherit inputs; };` in `flake.nix` so HM modules receive `inputs`.
+  - Imported `home/noctalia.nix` from `home/default.nix`; removed NixOS-level module entry and old wrapper/unused `pkgs` arg.
+  - Pruned inactive theme keys (`builtin`, `wallpaper_scheme`); generated `config.toml` now has only `community_palette = "Nord Aurora"`, `mode = "dark"`, `source = "community"`.
+- **Verify:** `nix flake check` + both builds pass (build-time noctalia config validation); desktop switched via `--flake .`; noctalia process running, bar/launcher/notifications confirmed working.
 - **Commit:** `refactor: configure noctalia as a home-manager module`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L` (laptop build only)
 
 ### Step 10 — Run noctalia as a systemd user service
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - Set `programs.noctalia.systemd.enable = true;`.
-  - Remove `spawn-at-startup "noctalia"` from `home/niri/config.kdl`.
+  - Set `programs.noctalia.systemd.enable = true;` in `home/noctalia.nix`.
+  - Removed `spawn-at-startup "noctalia"` from `home/niri/config.kdl`.
 - **Verify:**
-  - Both `nix build`; desktop switch (session restart/reboot).
-  - `systemctl --user status noctalia` active; `pgrep -a noctalia` shows exactly one instance.
-  - Bar/launcher/notifications work.
+  - `niri validate`, `nix flake check`, both `nix build` pass; evaluated unit has `WantedBy/PartOf/After = graphical-session.target`, `Restart = on-failure`, `X-Restart-Triggers` for config.toml.
+  - Desktop switched + relogged in; `systemctl --user` shows `noctalia` active/running (MainPID 1427), exactly one/systemd-managed instance; bar/launcher/notifications confirmed fine.
+  - Laptop: pulled branch, switched, relogged/rebooted; `noctalia` systemd user service and shell verified working.
 - **Commit:** `feat: manage noctalia with a systemd user service`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L`
 
 ### Step 11 — Dedupe packages and move common user apps to HM (start Phase 3)
 - **Status:** `[ ]`
@@ -476,8 +469,15 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-21 | 3 | Removed `mako`, `fuzzel`, `QS_ICON_THEME`; desktop switched and launcher/notifications verified; builds/checks passed | `chore: drop unused mako, fuzzel and legacy icon env var` |
 | 2026-12-21 | 4 | Extracted niri config to `home/niri/config.kdl`; validated and desktop switched; generated config matches byte-for-byte | `refactor: move niri config to standalone kdl file` |
 | 2026-12-21 | 5 | Pruned stale niri WezTerm rule, orca bind and template comments; validated and desktop switched; **Phase 1 complete** | `chore: prune stale niri template rules and comments` |
+| 2026-12-21 | 6 | Added per-host modules and distinct hostnames (`desktop`/`laptop`); desktop switched and `--flake .` auto-selection verified; laptop runtime pending | `fix: give each host a distinct hostname via host modules` |
+| 2026-12-22 | 6 (L) | Laptop switched and verified: hostname `laptop`, `--flake .` auto-selection works, session/noctalia fine | — |
+| 2026-12-22 | 7 | De-duplicated host config with `mkHost`; shared HM wiring; evaluated desktop toplevel identical to running system; checks/builds pass | `refactor: deduplicate host definitions with mkHost` |
+| 2026-12-22 | 8 | Split `home.nix` into `home/` modules (`default`, `alacritty`, `git`, `gtk`, `niri`, `vim`, `packages`); evaluated desktop toplevel unchanged | `refactor: split home configuration into modules` |
+| 2026-12-22 | 9 | Converted noctalia to `home/noctalia.nix` HM module; added HM `extraSpecialArgs`; pruned inactive theme keys; desktop switched and shell verified | `refactor: configure noctalia as a home-manager module` |
+| 2026-12-22 | 10 | Noctalia now systemd user service (`Restart=on-failure`, graphical-session target); removed niri spawn; desktop relogin verified active, one instance | `feat: manage noctalia with a systemd user service` |
+| 2026-12-22 | 10 (L) | Laptop switched to Phase 2 branch and verified noctalia service/shell working; **Phase 2 complete** | — |
 | | | | |
 
 ## Next action
 
-- **Phase 1 complete** (PR #2 merged into `main`). Next: **Step 6** on new branch `refactor/phase-2-structure` from updated `main`: create per-host modules, set distinct `networking.hostName` (`desktop`/`laptop`), open Phase 2 draft PR; verify both builds, desktop switch + `hostnamectl`, and `--flake .` auto-selection after hostname change; laptop switch when available.
+- **Start Phase 3** from updated `main`: `git switch main && git pull --ff-only && git switch -c refactor/phase-3-packages`, open draft PR; then **Step 11** dedupe HM/system packages and move common user apps to Home Manager as listed in the step below.
