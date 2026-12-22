@@ -6,7 +6,8 @@ Repo remote: `origin` = `git@github.com:antoka/nix.git`
 Umbrella issue: #1 (https://github.com/antoka/nix/issues/1)
 Phase 1 PR: #2 (https://github.com/antoka/nix/pull/2) — merged
 Phase 2 PR: #3 (https://github.com/antoka/nix/pull/3) — merged
-Phase 3 PR: #4 (https://github.com/antoka/nix/pull/4)
+Phase 3 PR: #4 (https://github.com/antoka/nix/pull/4) — merged
+Phase 4 PR: #5 (https://github.com/antoka/nix/pull/5)
 Default branch: `main` (stays at the last configuration verified on both machines)
 Workflow: one branch + draft PR per phase (see "GitHub workflow" below), one commit per step
 Current machine: `desktop` (root UUID `3b4706a7-…` matches `hosts/desktop/hardware-configuration.nix`)
@@ -354,17 +355,17 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[x] L` (laptop rebuild+reboot; UI check waived)
 
 ### Step 16 — Refactor TrueNAS shares module (start Phase 4)
-- **Status:** `[ ]`
-- **Branch:** merge Phase 3 PR first; then from updated `main`: `git switch -c refactor/phase-4-maintenance`; open draft PR.
+- **Status:** `[x]`
+- **Branch:** `refactor/phase-4-maintenance` (Phase 4 PR #5)
 - **Change:**
-  - Replace three copied `fileSystems` blocks with a helper / `lib.genAttrs` mapping over `["private" "media" "fenykeptar"]`.
-  - Use `config.users.users.antoka.uid` and `config.users.groups.users.gid` instead of hardcoded `1000`/`100` (module takes `config`).
-  - Remove commented old block (`lines 7-13`).
+  - Replaced three copied `fileSystems` blocks with `mkShare` helper + `lib.genAttrs'` over `[ "private" "media" "fenykeptar" ]`.
+  - Used `config.users.users.antoka.uid` and `config.users.groups.users.gid` instead of hardcoded `1000`/`100`; re-added `config`/`lib` args.
+  - Removed commented old block; options list unchanged (still `/etc/nixos/smb-secrets` until Step 17).
 - **Verify:**
-  - Both `nix build`; inspect generated mount config (`nix eval` or after switch `systemctl cat mnt-media.mount` / `/etc/fstab`).
-  - Desktop switch; `ls /mnt/media` (automount) works; unmount after idle works.
+  - `nix flake check` + both builds pass; generated `/mnt/*` options equal previous (`uid=1000`, `gid=100`, same automount options).
+  - Evaluated desktop toplevel byte-identical to `/run/current-system` → no switch needed; `ls /mnt/private`, `/mnt/media`, `/mnt/fenykeptar` all succeeded via automount.
 - **Commit:** `refactor: simplify truenas share definitions`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L` (identical derivation; laptop build only)
 
 ### Step 17 — Move SMB credentials out of repo tree
 - **Status:** `[ ]`
@@ -483,8 +484,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-22 | 14 | Added common `xwayland-satellite`; niri auto-launched it; `DISPLAY=:0`, Steam launches; laptop runtime pending | `fix: add xwayland-satellite for X11 apps on niri` |
 | 2026-12-22 | 15 | Added GTK dark theme + `home.pointerCursor` (Bibata), silenced GTK4 migration warning; desktop verified | `feat: configure GTK pointer cursor via home-manager` |
 | 2026-12-22 | 13–15 (L) | Laptop switched to Phase 3 branch, rebuild + reboot successful; detailed UI checks explicitly waived by user (low risk); **Phase 3 complete** | — |
+| 2026-12-22 | 16 | Refactored TrueNAS shares with `mkShare` + `genAttrs'` and dynamic uid/gid; generated config identical; all mounts accessible; no switch needed | `refactor: simplify truenas share definitions` |
 | | | | |
 
 ## Next action
 
-- **Start Phase 4** from updated `main`: `git switch main && git pull --ff-only && git switch -c refactor/phase-4-maintenance`, open draft PR; then **Step 16** refactor `modules/truenas-shares.nix` (helper/genAttrs, use `config` uid/gid, remove commented block); verify builds + desktop mount, then commit/push.
+- **Step 17** on branch `refactor/phase-4-maintenance`: move `smb-secrets` out of the repo to `/etc/smb-secrets` (root:root 600), update `credentials=` in `modules/truenas-shares.nix`, update `smb-secrets-template`/docs; verify secret absent from repo, both builds, desktop mounts work, laptop note to create secret before switching; tick Step 17, commit + push.
