@@ -341,13 +341,17 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[ ] L` (laptop runtime pending)
 
 ### Step 15 — GTK cursor/theme consistency
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - In `home/gtk.nix` add `home.pointerCursor = { name = "Bibata-Modern-Classic"; package = pkgs.bibata-cursors; size = 24; gtk.enable = true; x11.enable = true; };`.
-  - Consider setting `gtk.theme` (dark) to match noctalia theme; optionally remove `bibata-cursors` from system packages if HM provides it.
-- **Verify:** both `nix build`; desktop switch; cursor consistent in GTK app/XWayland; niri cursor still Bibata.
+  - `home/gtk.nix`: added `gtk.theme = { package = pkgs.gnome-themes-extra; name = "Adwaita-dark"; };` and `gtk.gtk4.theme = config.gtk.theme;` (silences stateVersion 26.05 migration warning, keeps GTK4 matching).
+  - Added `home.pointerCursor` (Bibata-Modern-Classic, `bibata-cursors`, size 24, gtk + x11 enabled).
+  - Kept `bibata-cursors` in system packages because niri cursor config references it.
+- **Verify:**
+  - `nix flake check` + both builds pass with no warnings.
+  - Desktop switched; `~/.config/gtk-3.0/settings.ini` has `gtk-theme-name=Adwaita-dark`; `~/.icons/default/index.theme` inherits Bibata; `XCURSOR_THEME=Bibata-Modern-Classic`, size 24; GTK/XWayland/niri cursors consistent (user confirmed).
+  - Laptop: build verified; runtime catch-up pending.
 - **Commit:** `feat: configure GTK pointer cursor via home-manager`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[ ] L` (laptop runtime pending)
 
 ### Step 16 — Refactor TrueNAS shares module (start Phase 4)
 - **Status:** `[ ]`
@@ -477,8 +481,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-22 | 11–12 (L) | Laptop switched to Phase 3 branch and verified: opencode v2.6.6, no steam/gamescope, noctalia/apps fine | — |
 | 2026-12-22 | 13 | Enabled `programs.steam.enable` on desktop (removed bare steam); desktop Steam launches after XWayland added; laptop runtime pending | `fix: enable steam via nixos module on desktop` |
 | 2026-12-22 | 14 | Added common `xwayland-satellite`; niri auto-launched it; `DISPLAY=:0`, Steam launches; laptop runtime pending | `fix: add xwayland-satellite for X11 apps on niri` |
+| 2026-12-22 | 15 | Added GTK dark theme + `home.pointerCursor` (Bibata), silenced GTK4 migration warning; desktop verified; laptop runtime pending | `feat: configure GTK pointer cursor via home-manager` |
 | | | | |
 
 ## Next action
 
-- **Step 15** on branch `refactor/phase-3-packages`: add `home.pointerCursor` (Bibata-Modern-Classic, bibata-cursors, size 24, gtk+x11 enable) in `home/gtk.nix`; consider dark GTK theme; optionally remove `bibata-cursors` from system packages if HM provides it (niri cursor config uses Bibata); verify builds + desktop switch/cursor in GTK/XWayland; tick Step 15, commit + push. Then laptop catch-up for Steps 13–15 before merging Phase 3 PR #4.
+- **Laptop catch-up for Phase 3 before merging PR #4:** on laptop `git switch refactor/phase-3-packages && git pull --ff-only`, `sudo nixos-rebuild switch --flake .`, relogin/reboot; confirm no steam/gamescope, `xwayland-satellite` + `DISPLAY=:0` running, dark GTK/Bibata cursor fine. Then mark Step 15 `L` and Steps 13–14 laptop runtime verified, merge PR #4, delete branch, and start **Phase 4** (`refactor/phase-4-maintenance`, Step 16).
