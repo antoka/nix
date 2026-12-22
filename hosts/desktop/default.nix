@@ -7,8 +7,7 @@
 
   hardware.graphics.enable32Bit = true;
 
-  environment.systemPackages = with pkgs; [
-    steam
-    gamescope
-  ];
+  programs.steam.enable = true;
+
+  environment.systemPackages = [ pkgs.gamescope ];
 }

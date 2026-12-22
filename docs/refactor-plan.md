@@ -318,17 +318,16 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[x] L`
 
 ### Step 13 — Steam proper integration (desktop only)
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - In `hosts/desktop/default.nix` (not common/HM), replace the bare `steam` package with `programs.steam.enable = true;` (or keep both? No: module installs steam itself; remove bare `pkgs.steam` to avoid duplication).
-  - Keep `hardware.graphics.enable32Bit = true` on desktop from Step 12.
-  - Consider desktop-only `programs.gamemode.enable` / gamescope config if needed.
+  - In `hosts/desktop/default.nix`: removed bare `pkgs.steam` from `environment.systemPackages`, added `programs.steam.enable = true;` (module installs Steam + udev rules/runtime).
+  - Kept `gamescope` and `hardware.graphics.enable32Bit = true` on desktop.
 - **Verify:**
-  - Both `nix build` (laptop must still evaluate without Steam/gaming packages).
-  - Desktop switch; launch Steam, check udev/controller rules and game launch; verify no duplicate steam package warnings.
-  - Laptop: confirm no steam (`command -v steam` empty).
+  - `nix flake check` + both builds pass; evaluated desktop `programs.steam.enable = true` with `steam`/`steam-run`/`gamescope`; laptop `programs.steam.enable = false`, no steam/gamescope.
+  - Desktop switched; Steam launches once XWayland added in Step 14 (initial X connection error was missing XWayland, not Steam config).
+  - Laptop: build verified; runtime check pending with Step 14 catch-up.
 - **Commit:** `fix: enable steam via nixos module on desktop`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[ ] L` (laptop runtime pending)
 
 ### Step 14 — XWayland on niri
 - **Status:** `[ ]`
@@ -477,6 +476,7 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-22 | 11 | Deduped HM/system packages; moved user apps to `home/packages.nix`; desktop switched, commands/apps verified; laptop runtime pending | `refactor: move user applications to home-manager` |
 | 2026-12-22 | 12 | Gaming packages + 32-bit graphics moved to desktop host; opencode moved to common HM packages; printing/avahi/ollama stay common; desktop verified, laptop runtime pending | `refactor: keep gaming packages desktop-only and split host config` |
 | 2026-12-22 | 11–12 (L) | Laptop switched to Phase 3 branch and verified: opencode v2.6.6, no steam/gamescope, noctalia/apps fine | — |
+| 2026-12-22 | 13 | Enabled `programs.steam.enable` on desktop (removed bare steam); desktop Steam launches after XWayland added; laptop runtime pending | `fix: enable steam via nixos module on desktop` |
 | | | | |
 
 ## Next action
