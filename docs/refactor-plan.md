@@ -382,15 +382,17 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[ ] L` (laptop secret/mount check pending)
 
 ### Step 18 — Clean up opencode subflake
-- **Status:** `[ ]`
-- **Change (choose one):**
-  - **Option A (recommended if version is fine):** use `pkgs.opencode` from nixpkgs; remove `modules/opencode` flake input from `flake.nix` and lock, install via HM/host package list.
-  - **Option B (keep 2.6.6):** convert derivation to `modules/opencode/package.nix` (plain function/callPackage), remove nested `flake.nix`, `flake.lock`, and parent input; install `pkgs.callPackage ./modules/opencode/package.nix {}`.
-  - Either way delete `modules/opencode/flake.lock`.
+- **Status:** `[x]`
+- **Choice:** Option B — keep v2.6.6 (pinned nixpkgs `pkgs.opencode` is only 1.15.10).
+- **Change:**
+  - Converted `modules/opencode/flake.nix` → `modules/opencode/package.nix` as plain `callPackage` derivation (`version = "2.6.6"`, same hashes/assets/unpack/install/meta; dropped unused `apps` output).
+  - Removed `modules/opencode/flake.lock`, `modules/opencode/flake.nix`, and the `opencode` flake input from `flake.nix`.
+  - Ran `nix flake lock --offline` to drop the `opencode` input nodes from `flake.lock`.
+  - `home/packages.nix` now uses `pkgs.callPackage ../modules/opencode/package.nix { }`; removed now-unused `inputs` arg there.
 - **Verify:**
-  - Both `nix build`; desktop switch; `opencode --version` reports expected version.
+  - `nix flake check` + both builds pass; evaluated desktop toplevel byte-identical to `/run/current-system`, so no switch needed; HM opencode package count = 1; `opencode --version` remains `v2.6.6`.
 - **Commit:** `refactor: package opencode without a nested flake`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L` (identical derivation; builds only)
 
 ### Step 19 — Nix GC and store maintenance
 - **Status:** `[ ]`
@@ -486,8 +488,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-22 | 13–15 (L) | Laptop switched to Phase 3 branch, rebuild + reboot successful; detailed UI checks explicitly waived by user (low risk); **Phase 3 complete** | — |
 | 2026-12-22 | 16 | Refactored TrueNAS shares with `mkShare` + `genAttrs'` and dynamic uid/gid; generated config identical; all mounts accessible; no switch needed | `refactor: simplify truenas share definitions` |
 | 2026-12-22 | 17 | Moved SMB secret to `/etc/smb-secrets` (root:root 600), updated credentials path, added `docs/smb-secrets.md`; desktop mounts verified; laptop pending | `fix: keep SMB credentials outside the repository` |
+| 2026-12-22 | 18 | Replaced opencode subflake with `modules/opencode/package.nix` (v2.6.6, callPackage); removed input + nested lock; evaluated derivations unchanged | `refactor: package opencode without a nested flake` |
 | | | | |
 
 ## Next action
 
-- **Step 18** on branch `refactor/phase-4-maintenance`: remove the local `modules/opencode` subflake and lock, replace with plain `modules/opencode/package.nix` called via `callPackage` (keep v2.6.6) or switch to `pkgs.opencode`; update `flake.nix` inputs/modules and `home/packages.nix`; verify both builds + `opencode --version`; tick Step 18, commit + push.
+- **Step 19** on branch `refactor/phase-4-maintenance`: add automatic Nix GC (`nix.gc.automatic`, weekly, delete older than 14d, tunable) and store optimisation (`nix.settings.auto-optimise-store = true`) in `common.nix`; verify builds + desktop switch + `systemctl list-timers | grep nix-gc` (laptop rebuild check); tick Step 19, commit + push. Then laptop catch-up for Phase 4 (move/create `/etc/smb-secrets` first!) before merging PR #5.

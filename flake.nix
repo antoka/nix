@@ -10,10 +10,6 @@
       url = "github:noctalia-dev/noctalia";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    opencode = {
-      url = "path:./modules/opencode";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
   outputs =
