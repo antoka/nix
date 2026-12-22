@@ -7,7 +7,8 @@ Umbrella issue: #1 (https://github.com/antoka/nix/issues/1)
 Phase 1 PR: #2 (https://github.com/antoka/nix/pull/2) — merged
 Phase 2 PR: #3 (https://github.com/antoka/nix/pull/3) — merged
 Phase 3 PR: #4 (https://github.com/antoka/nix/pull/4) — merged
-Phase 4 PR: #5 (https://github.com/antoka/nix/pull/5)
+Phase 4 PR: #5 (https://github.com/antoka/nix/pull/5) — merged
+Phase 5 PR: #6 (https://github.com/antoka/nix/pull/6)
 Default branch: `main` (stays at the last configuration verified on both machines)
 Workflow: one branch + draft PR per phase (see "GitHub workflow" below), one commit per step
 Current machine: `desktop` (root UUID `3b4706a7-…` matches `hosts/desktop/hardware-configuration.nix`)
@@ -407,14 +408,14 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[x] L`
 
 ### Step 20 — README / documentation (start Phase 5)
-- **Status:** `[ ]`
-- **Branch:** merge Phase 4 PR first; then from updated `main`: `git switch -c refactor/phase-5-upgrade`; open draft PR (with `Closes #<issue>` once it's the final PR).
+- **Status:** `[x]`
+- **Branch:** `refactor/phase-5-upgrade` (Phase 5 PR #6; use `Closes #1` if this is the final PR)
 - **Change:**
-  - Add `README.md` with repo layout, host names, build/switch commands, secret setup, laptop/desktop notes.
-  - Link/update `docs/refactor-plan.md`; keep it as historical log or remove after completion (decide at the end).
-- **Verify:** docs accurate (commands copy-pasteable); no build impact.
+  - Added `README.md`: repo layout, host names/auto-selection, build/switch/check/format commands, secrets, maintenance (GC/optimise), desktop-only gaming, noctalia/XWayland notes.
+  - Linked `docs/refactor-plan.md` and `docs/smb-secrets.md`; keep the plan as a historical log for now.
+- **Verify:** commands are copy-pasteable and match current config; no build impact.
 - **Commit:** `docs: add README with build and maintenance instructions`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L` (docs only)
 
 ### Step 21 — Refresh flake lock on current release
 - **Status:** `[ ]`
@@ -494,8 +495,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-22 | 18 | Replaced opencode subflake with `modules/opencode/package.nix` (v2.6.6, callPackage); removed input + nested lock; evaluated derivations unchanged | `refactor: package opencode without a nested flake` |
 | 2026-12-22 | 19 | Enabled weekly Nix GC (`--delete-older-than 14d`) and `auto-optimise-store`; desktop timer/config verified; laptop runtime pending | `chore: enable automatic nix garbage collection` |
 | 2026-12-22 | 17–19 (L) | Laptop moved secret to `/etc/smb-secrets`, switched Phase 4, verified mounts, opencode v2.6.6, nix-gc timer + auto-optimise-store; **Phase 4 complete** | — |
+| 2026-12-22 | 20 | Added `README.md` with layout, rebuild/host selection, secrets and maintenance docs; no config changes | `docs: add README with build and maintenance instructions` |
 | | | | |
 
 ## Next action
 
-- **Start Phase 5** from updated `main`: `git switch main && git pull --ff-only && git switch -c refactor/phase-5-upgrade`, open draft PR; then **Step 20** add `README.md` (repo layout, hosts, build/switch commands, secret setup, docs link); verify no build impact; tick Step 20, commit + push.
+- **Step 21** on branch `refactor/phase-5-upgrade`: `nix flake update` staying on 26.05/HM 26.05; inspect lock diff; verify both builds + `nix flake check`; desktop switch and check niri/noctalia/audio/mounts/apps; laptop catch-up later; tick Step 21, commit + push.
