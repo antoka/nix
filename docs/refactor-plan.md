@@ -5,7 +5,8 @@ Repo: `/home/antoka/.config/nix` (also `/etc/nixos` symlink)
 Repo remote: `origin` = `git@github.com:antoka/nix.git`
 Umbrella issue: #1 (https://github.com/antoka/nix/issues/1)
 Phase 1 PR: #2 (https://github.com/antoka/nix/pull/2) — merged
-Phase 2 PR: #3 (https://github.com/antoka/nix/pull/3)
+Phase 2 PR: #3 (https://github.com/antoka/nix/pull/3) — merged
+Phase 3 PR: #4 (https://github.com/antoka/nix/pull/4)
 Default branch: `main` (stays at the last configuration verified on both machines)
 Workflow: one branch + draft PR per phase (see "GitHub workflow" below), one commit per step
 Current machine: `desktop` (root UUID `3b4706a7-…` matches `hosts/desktop/hardware-configuration.nix`)
@@ -288,19 +289,18 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[x] L`
 
 ### Step 11 — Dedupe packages and move common user apps to HM (start Phase 3)
-- **Status:** `[ ]`
-- **Branch:** merge Phase 2 PR first; then from updated `main`: `git switch -c refactor/phase-3-packages`; open draft PR.
+- **Status:** `[x]`
+- **Branch:** `refactor/phase-3-packages` (Phase 3 PR #4)
 - **Change:**
-  - Remove duplicates from `environment.systemPackages` that HM installs: `vim`, `git`, `alacritty`.
-  - Move common user applications from `common.nix` to `home.packages` (new `home/packages.nix`): firefox, nemo-with-extensions, keepassxc, qimgv, plexamp, proton-vpn, obsidian, vscode, signal-desktop, inkscape, thunderbird, mc, exiftool, ffmpeg, devenv, fastfetch, gvfs, python3+libzim, etc.
-  - **Do not move gaming packages to common HM config:** leave `steam` and `gamescope` in `common.nix` for now and handle them in Step 12 (desktop-only packages). Same for any future gaming tools.
-  - Keep system/recovery tools in `environment.systemPackages`: `cifs-utils`, `parted`, `e2fsprogs`, `dosfstools`, `ntfs3g`, `exfatprogs`, `brightnessctl` (used by niri binds; test whether HM PATH works before moving), fonts (could move fonts to HM later if desired).
+  - Removed `vim`, `git`, `alacritty` from `environment.systemPackages` (provided by HM programs).
+  - Moved user apps/CLIs to `home/packages.nix`: `croc`, `devenv`, `exiftool`, `fastfetch`, `ffmpeg`, `firefox`, `gh`, `gvfs`, `inkscape`, `keepassxc`, `mc`, `nemo-with-extensions`, `obsidian`, `plexamp`, `proton-vpn`, `qimgv`, `signal-desktop`, `thunderbird`, `vscode`, `python3 + libzim`.
+  - System packages kept: `wget`, `bibata-cursors`, `brightnessctl`, `parted`, `e2fsprogs`, `dosfstools`, `ntfs3g`, `exfatprogs`, `steam`, `gamescope` (gaming moves desktop-only in Step 12).
 - **Verify:**
-  - Both `nix build`; desktop switch.
-  - Commands resolve: `which alacritty vim git firefox nemo keepassxc opencode` etc.
-  - Launch a couple of apps (terminal, file manager, browser).
+  - `nix flake check` + both builds pass.
+  - Desktop switched; all moved commands resolve from `/etc/profiles/per-user/antoka/bin`; Alacritty/Nemo/Firefox launch fine (user confirmed).
+  - Laptop: build verified; runtime switch **pending**.
 - **Commit:** `refactor: move user applications to home-manager`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[ ] L` (laptop runtime pending)
 
 ### Step 12 — Host-specific packages and services (gaming desktop-only)
 - **Status:** `[ ]`
@@ -476,8 +476,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-22 | 9 | Converted noctalia to `home/noctalia.nix` HM module; added HM `extraSpecialArgs`; pruned inactive theme keys; desktop switched and shell verified | `refactor: configure noctalia as a home-manager module` |
 | 2026-12-22 | 10 | Noctalia now systemd user service (`Restart=on-failure`, graphical-session target); removed niri spawn; desktop relogin verified active, one instance | `feat: manage noctalia with a systemd user service` |
 | 2026-12-22 | 10 (L) | Laptop switched to Phase 2 branch and verified noctalia service/shell working; **Phase 2 complete** | — |
+| 2026-12-22 | 11 | Deduped HM/system packages; moved user apps to `home/packages.nix`; desktop switched, commands/apps verified; laptop runtime pending | `refactor: move user applications to home-manager` |
 | | | | |
 
 ## Next action
 
-- **Start Phase 3** from updated `main`: `git switch main && git pull --ff-only && git switch -c refactor/phase-3-packages`, open draft PR; then **Step 11** dedupe HM/system packages and move common user apps to Home Manager as listed in the step below.
+- **Step 12** on branch `refactor/phase-3-packages`: move `steam`/`gamescope` and `hardware.graphics.enable32Bit = true` from `common.nix` to desktop-only host config (`hosts/desktop/default.nix`); split any host-specific services as decided (e.g. ollama); decide opencode placement; verify both builds, desktop switch, laptop build confirms no `steam`/`gamescope`; tick Step 12, commit + push.
