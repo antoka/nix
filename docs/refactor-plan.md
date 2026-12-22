@@ -255,14 +255,14 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[x] L` (identical derivation; builds only)
 
 ### Step 8 — Split `home.nix` into modules
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - Create `home/default.nix` importing `home/niri.nix`, `home/gtk.nix`, `home/git.nix`, `home/vim.nix`, `home/alacritty.nix`, `home/packages.nix` (packages can stay in default initially).
-  - `flake.nix` HM entry imports `./home` instead of `./home.nix`.
-  - Move existing blocks verbatim; no behaviour change.
-- **Verify:** both `nix build`; desktop switch; launch alacritty/niri shortcuts still work; HM config same.
+  - Created `home/default.nix` (username/homeDirectory/stateVersion + imports) and modules `home/alacritty.nix`, `home/git.nix`, `home/gtk.nix`, `home/niri.nix`, `home/vim.nix`, `home/packages.nix` (placeholder for Step 11).
+  - Updated `flake.nix` HM entry to `import ./home`; removed old `home.nix`.
+  - Moves were verbatim; no behaviour change.
+- **Verify:** `nix flake check` + both `nix build` pass; desktop evaluated toplevel identical to `/run/current-system`, so no switch needed; laptop build passes.
 - **Commit:** `refactor: split home configuration into modules`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L` (identical derivation; builds only)
 
 ### Step 9 — Convert noctalia to a Home Manager module
 - **Status:** `[ ]`
@@ -478,8 +478,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-21 | 6 | Added per-host modules and distinct hostnames (`desktop`/`laptop`); desktop switched and `--flake .` auto-selection verified; laptop runtime pending | `fix: give each host a distinct hostname via host modules` |
 | 2026-12-22 | 6 (L) | Laptop switched and verified: hostname `laptop`, `--flake .` auto-selection works, session/noctalia fine | — |
 | 2026-12-22 | 7 | De-duplicated host config with `mkHost`; shared HM wiring; evaluated desktop toplevel identical to running system; checks/builds pass | `refactor: deduplicate host definitions with mkHost` |
+| 2026-12-22 | 8 | Split `home.nix` into `home/` modules (`default`, `alacritty`, `git`, `gtk`, `niri`, `vim`, `packages`); evaluated desktop toplevel unchanged | `refactor: split home configuration into modules` |
 | | | | |
 
 ## Next action
 
-- **Step 8** on branch `refactor/phase-2-structure`: split `home.nix` into modules under `home/` (`default.nix`, `niri.nix`, `gtk.nix`, `git.nix`, `vim.nix`, `alacritty.nix`, `packages.nix` placeholder); import `./home` from `flake.nix`; keep behaviour identical; verify both builds + `nix flake check` + desktop switch if derivation changes; tick Step 8, commit + push to the phase branch.
+- **Step 9** on branch `refactor/phase-2-structure`: convert `modules/noctalia.nix` into a Home Manager module imported from `home/`; remove `home-manager.users.antoka` wrapper and unused `pkgs` arg; prune inactive theme keys (`builtin`, `wallpaper_scheme` with `source = "community"`); verify both builds + `nix flake check`, desktop switch + shell check; tick Step 9, commit + push to the phase branch.
