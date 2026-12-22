@@ -37,7 +37,6 @@
   services.upower.enable = true;
 
   hardware.graphics.enable = true;
-  hardware.graphics.enable32Bit = true;
 
   # Configure console keymap
   console.keyMap = "dk-latin1";
@@ -65,43 +64,15 @@
     "antoka"
   ];
   environment.systemPackages = with pkgs; [
-    vim
-    git
-    gh
     wget
-    alacritty
-    croc
-    firefox
-    nemo-with-extensions
     bibata-cursors
-    keepassxc
-    qimgv
     brightnessctl
-    plexamp
-    proton-vpn
-    obsidian
-    vscode
-    signal-desktop
-    inkscape
-    thunderbird
     parted
     e2fsprogs
     dosfstools
     ntfs3g
     exfatprogs
-    mc
-    exiftool
-    ffmpeg
-    devenv
-    steam
-    gamescope
-    fastfetch
-    gvfs
-    (python3.withPackages (
-      python-pkgs: with python-pkgs; [
-        libzim
-      ]
-    ))
+    xwayland-satellite
   ];
 
   fonts.packages = with pkgs; [

@@ -5,7 +5,8 @@ Repo: `/home/antoka/.config/nix` (also `/etc/nixos` symlink)
 Repo remote: `origin` = `git@github.com:antoka/nix.git`
 Umbrella issue: #1 (https://github.com/antoka/nix/issues/1)
 Phase 1 PR: #2 (https://github.com/antoka/nix/pull/2) — merged
-Phase 2 PR: #3 (https://github.com/antoka/nix/pull/3)
+Phase 2 PR: #3 (https://github.com/antoka/nix/pull/3) — merged
+Phase 3 PR: #4 (https://github.com/antoka/nix/pull/4)
 Default branch: `main` (stays at the last configuration verified on both machines)
 Workflow: one branch + draft PR per phase (see "GitHub workflow" below), one commit per step
 Current machine: `desktop` (root UUID `3b4706a7-…` matches `hosts/desktop/hardware-configuration.nix`)
@@ -288,70 +289,69 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[x] L`
 
 ### Step 11 — Dedupe packages and move common user apps to HM (start Phase 3)
-- **Status:** `[ ]`
-- **Branch:** merge Phase 2 PR first; then from updated `main`: `git switch -c refactor/phase-3-packages`; open draft PR.
+- **Status:** `[x]`
+- **Branch:** `refactor/phase-3-packages` (Phase 3 PR #4)
 - **Change:**
-  - Remove duplicates from `environment.systemPackages` that HM installs: `vim`, `git`, `alacritty`.
-  - Move common user applications from `common.nix` to `home.packages` (new `home/packages.nix`): firefox, nemo-with-extensions, keepassxc, qimgv, plexamp, proton-vpn, obsidian, vscode, signal-desktop, inkscape, thunderbird, mc, exiftool, ffmpeg, devenv, fastfetch, gvfs, python3+libzim, etc.
-  - **Do not move gaming packages to common HM config:** leave `steam` and `gamescope` in `common.nix` for now and handle them in Step 12 (desktop-only packages). Same for any future gaming tools.
-  - Keep system/recovery tools in `environment.systemPackages`: `cifs-utils`, `parted`, `e2fsprogs`, `dosfstools`, `ntfs3g`, `exfatprogs`, `brightnessctl` (used by niri binds; test whether HM PATH works before moving), fonts (could move fonts to HM later if desired).
+  - Removed `vim`, `git`, `alacritty` from `environment.systemPackages` (provided by HM programs).
+  - Moved user apps/CLIs to `home/packages.nix`: `croc`, `devenv`, `exiftool`, `fastfetch`, `ffmpeg`, `firefox`, `gh`, `gvfs`, `inkscape`, `keepassxc`, `mc`, `nemo-with-extensions`, `obsidian`, `plexamp`, `proton-vpn`, `qimgv`, `signal-desktop`, `thunderbird`, `vscode`, `python3 + libzim`.
+  - System packages kept: `wget`, `bibata-cursors`, `brightnessctl`, `parted`, `e2fsprogs`, `dosfstools`, `ntfs3g`, `exfatprogs`, `steam`, `gamescope` (gaming moves desktop-only in Step 12).
 - **Verify:**
-  - Both `nix build`; desktop switch.
-  - Commands resolve: `which alacritty vim git firefox nemo keepassxc opencode` etc.
-  - Launch a couple of apps (terminal, file manager, browser).
+  - `nix flake check` + both builds pass.
+  - Desktop switched; all moved commands resolve from `/etc/profiles/per-user/antoka/bin`; Alacritty/Nemo/Firefox launch fine (user confirmed).
+  - Laptop switched to branch; moved apps/commands verified; apps launch fine.
 - **Commit:** `refactor: move user applications to home-manager`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L`
 
 ### Step 12 — Host-specific packages and services (gaming desktop-only)
-- **Status:** `[ ]`
+- **Status:** `[x]`
+- **Decisions:** opencode, printing/avahi, and ollama stay common.
 - **Change:**
-  - **Gaming is desktop-only.** Move `steam` and `gamescope` out of `common.nix` into `hosts/desktop/default.nix` (or `modules/desktop.nix` imported only by desktop). Future gaming packages (gamemode, mangohud, heroic, etc.) also go there, never in common/HM common.
-  - Move `hardware.graphics.enable32Bit = true;` from `common.nix` to desktop as well, since it exists mainly for 32-bit game/Steam libraries. Keep `hardware.graphics.enable = true;` in common for both hosts (or decide laptop needs it; it is generally needed for Wayland/GL). Verify laptop has no need for 32-bit graphics; if unsure, leave 32-bit in desktop only and test laptop apps.
-  - Desktop-only optional services: `services.ollama` (if Ollama should not run on laptop), `services.printing`/`avahi` if laptop doesn't need printing; move accordingly.
-  - Laptop-specific settings in `hosts/laptop/default.nix` (e.g. upower/power-profiles-daemon if desktop doesn't need them; keep if desktop uses).
-  - Decide opencode: install in HM common packages if useful on both, or keep desktop-only intentionally and document.
-  - Keep printing/avahi shareable unless you decide laptop doesn't need them; if moving, put in desktop host module.
+  - Moved `steam`, `gamescope`, and `hardware.graphics.enable32Bit = true` from `common.nix` to `hosts/desktop/default.nix` (gaming is desktop-only). `hardware.graphics.enable = true` stays common.
+  - Moved `opencode` from desktop-only systemPackages extra module into `home/packages.nix` (HM) using `inputs.opencode.packages.${pkgs.stdenv.hostPlatform.system}.default`, so both hosts get it; simplified flake desktop to `mkHost "desktop" [ ]`.
+  - `services.ollama`, `services.printing`, `services.avahi` remain in `common.nix`.
 - **Verify:**
-  - Both `nix build`; desktop switch; laptop switch when available.
-  - Desktop: `steam`, `gamescope` present (`which steam`, `which gamescope`).
-  - Laptop: `steam` and `gamescope` **not** in profile (`command -v steam` should be empty); build still clean.
-  - Check expected services (`systemctl status ollama` if moved, etc.).
+  - `nix flake check` + both builds pass.
+  - Evaluated: desktop `enable32Bit = true` + systemPackages steam/gamescope + HM opencode; laptop `enable32Bit = false`, no steam/gamescope, HM opencode present.
+  - Desktop switched; `opencode --version` = v2.6.6, `steam`/`gamescope` present.
+  - Laptop switched; `opencode --version` = v2.6.6; `steam`/`gamescope` absent as expected; noctalia active; apps fine.
 - **Commit:** `refactor: keep gaming packages desktop-only and split host config`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L`
 
 ### Step 13 — Steam proper integration (desktop only)
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - In `hosts/desktop/default.nix` (not common/HM), replace the bare `steam` package with `programs.steam.enable = true;` (or keep both? No: module installs steam itself; remove bare `pkgs.steam` to avoid duplication).
-  - Keep `hardware.graphics.enable32Bit = true` on desktop from Step 12.
-  - Consider desktop-only `programs.gamemode.enable` / gamescope config if needed.
+  - In `hosts/desktop/default.nix`: removed bare `pkgs.steam` from `environment.systemPackages`, added `programs.steam.enable = true;` (module installs Steam + udev rules/runtime).
+  - Kept `gamescope` and `hardware.graphics.enable32Bit = true` on desktop.
 - **Verify:**
-  - Both `nix build` (laptop must still evaluate without Steam/gaming packages).
-  - Desktop switch; launch Steam, check udev/controller rules and game launch; verify no duplicate steam package warnings.
-  - Laptop: confirm no steam (`command -v steam` empty).
+  - `nix flake check` + both builds pass; evaluated desktop `programs.steam.enable = true` with `steam`/`steam-run`/`gamescope`; laptop `programs.steam.enable = false`, no steam/gamescope.
+  - Desktop switched; Steam launches once XWayland added in Step 14 (initial X connection error was missing XWayland, not Steam config).
+  - Laptop: build verified; switched + rebooted successfully in Phase 3 catch-up; detailed UI check waived by user (low risk, Steam is desktop-only).
 - **Commit:** `fix: enable steam via nixos module on desktop`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L` (laptop rebuild+reboot; UI check waived)
 
 ### Step 14 — XWayland on niri
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - Install `pkgs.xwayland-satellite` (system or HM package; ensure it is on niri's PATH). XWayland is primarily needed for Steam on desktop, but keeping it common is fine if laptop also runs any X11-only apps; alternatively put it in desktop if confirmed unnecessary on laptop.
-  - Add `spawn-at-startup "xwayland-satellite"` to niri config if niri doesn't auto-start it (test with `pgrep`).
+  - Added `xwayland-satellite` to common `environment.systemPackages`. Niri 26.04 auto-launches it from PATH, so no `spawn-at-startup` line needed.
 - **Verify:**
-  - Both `nix build`; desktop reboot/switch + restart niri session.
-  - Run an X11-only app (e.g. Steam or `xeyes`/`xterm` if available): window opens, `echo $DISPLAY` inside niri session if applicable.
-  - Laptop: build clean; if niri config spawns xwayland-satellite to a missing package (should not happen if common), verify it starts there too.
+  - `nix flake check` + both builds pass.
+  - Desktop switched + relogged; `pgrep -af xwayland-satellite` shows PID 1434 `xwayland-satellite :0 ...` and `Xwayland :0 ...`; `echo $DISPLAY` = `:0`; Steam launches successfully via XWayland.
+  - Laptop: build verified; switched + rebooted successfully; detailed runtime check waived by user (low risk; package is common).
 - **Commit:** `fix: add xwayland-satellite for X11 apps on niri`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L` (laptop rebuild+reboot; UI check waived)
 
 ### Step 15 — GTK cursor/theme consistency
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - In `home/gtk.nix` add `home.pointerCursor = { name = "Bibata-Modern-Classic"; package = pkgs.bibata-cursors; size = 24; gtk.enable = true; x11.enable = true; };`.
-  - Consider setting `gtk.theme` (dark) to match noctalia theme; optionally remove `bibata-cursors` from system packages if HM provides it.
-- **Verify:** both `nix build`; desktop switch; cursor consistent in GTK app/XWayland; niri cursor still Bibata.
+  - `home/gtk.nix`: added `gtk.theme = { package = pkgs.gnome-themes-extra; name = "Adwaita-dark"; };` and `gtk.gtk4.theme = config.gtk.theme;` (silences stateVersion 26.05 migration warning, keeps GTK4 matching).
+  - Added `home.pointerCursor` (Bibata-Modern-Classic, `bibata-cursors`, size 24, gtk + x11 enabled).
+  - Kept `bibata-cursors` in system packages because niri cursor config references it.
+- **Verify:**
+  - `nix flake check` + both builds pass with no warnings.
+  - Desktop switched; `~/.config/gtk-3.0/settings.ini` has `gtk-theme-name=Adwaita-dark`; `~/.icons/default/index.theme` inherits Bibata; `XCURSOR_THEME=Bibata-Modern-Classic`, size 24; GTK/XWayland/niri cursors consistent (user confirmed).
+  - Laptop: build verified; switched + rebooted successfully; detailed UI check waived by user (low risk).
 - **Commit:** `feat: configure GTK pointer cursor via home-manager`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[x] L` (laptop rebuild+reboot; UI check waived)
 
 ### Step 16 — Refactor TrueNAS shares module (start Phase 4)
 - **Status:** `[ ]`
@@ -476,8 +476,15 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-22 | 9 | Converted noctalia to `home/noctalia.nix` HM module; added HM `extraSpecialArgs`; pruned inactive theme keys; desktop switched and shell verified | `refactor: configure noctalia as a home-manager module` |
 | 2026-12-22 | 10 | Noctalia now systemd user service (`Restart=on-failure`, graphical-session target); removed niri spawn; desktop relogin verified active, one instance | `feat: manage noctalia with a systemd user service` |
 | 2026-12-22 | 10 (L) | Laptop switched to Phase 2 branch and verified noctalia service/shell working; **Phase 2 complete** | — |
+| 2026-12-22 | 11 | Deduped HM/system packages; moved user apps to `home/packages.nix`; desktop switched, commands/apps verified; laptop runtime pending | `refactor: move user applications to home-manager` |
+| 2026-12-22 | 12 | Gaming packages + 32-bit graphics moved to desktop host; opencode moved to common HM packages; printing/avahi/ollama stay common; desktop verified, laptop runtime pending | `refactor: keep gaming packages desktop-only and split host config` |
+| 2026-12-22 | 11–12 (L) | Laptop switched to Phase 3 branch and verified: opencode v2.6.6, no steam/gamescope, noctalia/apps fine | — |
+| 2026-12-22 | 13 | Enabled `programs.steam.enable` on desktop (removed bare steam); desktop Steam launches after XWayland added; laptop runtime pending | `fix: enable steam via nixos module on desktop` |
+| 2026-12-22 | 14 | Added common `xwayland-satellite`; niri auto-launched it; `DISPLAY=:0`, Steam launches; laptop runtime pending | `fix: add xwayland-satellite for X11 apps on niri` |
+| 2026-12-22 | 15 | Added GTK dark theme + `home.pointerCursor` (Bibata), silenced GTK4 migration warning; desktop verified | `feat: configure GTK pointer cursor via home-manager` |
+| 2026-12-22 | 13–15 (L) | Laptop switched to Phase 3 branch, rebuild + reboot successful; detailed UI checks explicitly waived by user (low risk); **Phase 3 complete** | — |
 | | | | |
 
 ## Next action
 
-- **Start Phase 3** from updated `main`: `git switch main && git pull --ff-only && git switch -c refactor/phase-3-packages`, open draft PR; then **Step 11** dedupe HM/system packages and move common user apps to Home Manager as listed in the step below.
+- **Start Phase 4** from updated `main`: `git switch main && git pull --ff-only && git switch -c refactor/phase-4-maintenance`, open draft PR; then **Step 16** refactor `modules/truenas-shares.nix` (helper/genAttrs, use `config` uid/gid, remove commented block); verify builds + desktop mount, then commit/push.
