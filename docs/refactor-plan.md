@@ -330,16 +330,15 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[ ] L` (laptop runtime pending)
 
 ### Step 14 — XWayland on niri
-- **Status:** `[ ]`
+- **Status:** `[x]`
 - **Change:**
-  - Install `pkgs.xwayland-satellite` (system or HM package; ensure it is on niri's PATH). XWayland is primarily needed for Steam on desktop, but keeping it common is fine if laptop also runs any X11-only apps; alternatively put it in desktop if confirmed unnecessary on laptop.
-  - Add `spawn-at-startup "xwayland-satellite"` to niri config if niri doesn't auto-start it (test with `pgrep`).
+  - Added `xwayland-satellite` to common `environment.systemPackages`. Niri 26.04 auto-launches it from PATH, so no `spawn-at-startup` line needed.
 - **Verify:**
-  - Both `nix build`; desktop reboot/switch + restart niri session.
-  - Run an X11-only app (e.g. Steam or `xeyes`/`xterm` if available): window opens, `echo $DISPLAY` inside niri session if applicable.
-  - Laptop: build clean; if niri config spawns xwayland-satellite to a missing package (should not happen if common), verify it starts there too.
+  - `nix flake check` + both builds pass.
+  - Desktop switched + relogged; `pgrep -af xwayland-satellite` shows PID 1434 `xwayland-satellite :0 ...` and `Xwayland :0 ...`; `echo $DISPLAY` = `:0`; Steam launches successfully via XWayland.
+  - Laptop: build verified; runtime check pending with Phase 3 catch-up.
 - **Commit:** `fix: add xwayland-satellite for X11 apps on niri`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[ ] L` (laptop runtime pending)
 
 ### Step 15 — GTK cursor/theme consistency
 - **Status:** `[ ]`
@@ -477,8 +476,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-22 | 12 | Gaming packages + 32-bit graphics moved to desktop host; opencode moved to common HM packages; printing/avahi/ollama stay common; desktop verified, laptop runtime pending | `refactor: keep gaming packages desktop-only and split host config` |
 | 2026-12-22 | 11–12 (L) | Laptop switched to Phase 3 branch and verified: opencode v2.6.6, no steam/gamescope, noctalia/apps fine | — |
 | 2026-12-22 | 13 | Enabled `programs.steam.enable` on desktop (removed bare steam); desktop Steam launches after XWayland added; laptop runtime pending | `fix: enable steam via nixos module on desktop` |
+| 2026-12-22 | 14 | Added common `xwayland-satellite`; niri auto-launched it; `DISPLAY=:0`, Steam launches; laptop runtime pending | `fix: add xwayland-satellite for X11 apps on niri` |
 | | | | |
 
 ## Next action
 
-- **Step 13** on branch `refactor/phase-3-packages`: in `hosts/desktop/default.nix`, replace bare `pkgs.steam` with `programs.steam.enable = true;` (remove `steam` from systemPackages to avoid duplication; keep `gamescope` and `enable32Bit`); verify both builds + `nix flake check`, desktop switch + launch Steam + confirm laptop build has no Steam; tick Step 13, commit + push.
+- **Step 15** on branch `refactor/phase-3-packages`: add `home.pointerCursor` (Bibata-Modern-Classic, bibata-cursors, size 24, gtk+x11 enable) in `home/gtk.nix`; consider dark GTK theme; optionally remove `bibata-cursors` from system packages if HM provides it (niri cursor config uses Bibata); verify builds + desktop switch/cursor in GTK/XWayland; tick Step 15, commit + push. Then laptop catch-up for Steps 13–15 before merging Phase 3 PR #4.

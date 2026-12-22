@@ -72,6 +72,7 @@
     dosfstools
     ntfs3g
     exfatprogs
+    xwayland-satellite
   ];
 
   fonts.packages = with pkgs; [
