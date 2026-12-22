@@ -239,9 +239,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Verify:**
   - Both `nix build` commands pass; evaluated hostnames are `desktop`/`laptop`.
   - Desktop: switched explicitly with `--flake .#desktop`, then `--flake .` without attr succeeded; `hostnamectl` shows `desktop`; `/run/current-system` equals `nixosConfigurations.desktop.config.system.build.toplevel` (and differs from laptop path).
-  - Laptop: build checked; runtime switch **pending** (`sudo nixos-rebuild switch --flake .#laptop` once, verify `hostnamectl` = `laptop`, then `--flake .`).
+  - Laptop: runtime switched with `--flake .#laptop`, then `--flake .` auto-selection verified; `hostnamectl` = `laptop`; noctalia/session working.
 - **Commit:** `fix: give each host a distinct hostname via host modules`
-- **Result:** `[x] D` `[ ] L` (pending laptop runtime switch)
+- **Result:** `[x] D` `[x] L`
 
 ### Step 7 — De-duplicate host definitions in `flake.nix`
 - **Status:** `[ ]`
@@ -475,6 +475,7 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-21 | 4 | Extracted niri config to `home/niri/config.kdl`; validated and desktop switched; generated config matches byte-for-byte | `refactor: move niri config to standalone kdl file` |
 | 2026-12-21 | 5 | Pruned stale niri WezTerm rule, orca bind and template comments; validated and desktop switched; **Phase 1 complete** | `chore: prune stale niri template rules and comments` |
 | 2026-12-21 | 6 | Added per-host modules and distinct hostnames (`desktop`/`laptop`); desktop switched and `--flake .` auto-selection verified; laptop runtime pending | `fix: give each host a distinct hostname via host modules` |
+| 2026-12-22 | 6 (L) | Laptop switched and verified: hostname `laptop`, `--flake .` auto-selection works, session/noctalia fine | — |
 | | | | |
 
 ## Next action
