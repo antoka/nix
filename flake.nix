@@ -49,13 +49,7 @@
     {
       formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.nixfmt;
 
-      nixosConfigurations.desktop = mkHost "desktop" [
-        ({ pkgs, inputs, ... }: {
-          environment.systemPackages = [
-            inputs.opencode.packages.${pkgs.stdenv.hostPlatform.system}.default
-          ];
-        })
-      ];
+      nixosConfigurations.desktop = mkHost "desktop" [ ];
 
       nixosConfigurations.laptop = mkHost "laptop" [ ];
     };

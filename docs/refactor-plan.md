@@ -303,21 +303,18 @@ When a phase merges, update the issue and the status log with the PR number/merg
 - **Result:** `[x] D` `[ ] L` (laptop runtime pending)
 
 ### Step 12 — Host-specific packages and services (gaming desktop-only)
-- **Status:** `[ ]`
+- **Status:** `[x]`
+- **Decisions:** opencode, printing/avahi, and ollama stay common.
 - **Change:**
-  - **Gaming is desktop-only.** Move `steam` and `gamescope` out of `common.nix` into `hosts/desktop/default.nix` (or `modules/desktop.nix` imported only by desktop). Future gaming packages (gamemode, mangohud, heroic, etc.) also go there, never in common/HM common.
-  - Move `hardware.graphics.enable32Bit = true;` from `common.nix` to desktop as well, since it exists mainly for 32-bit game/Steam libraries. Keep `hardware.graphics.enable = true;` in common for both hosts (or decide laptop needs it; it is generally needed for Wayland/GL). Verify laptop has no need for 32-bit graphics; if unsure, leave 32-bit in desktop only and test laptop apps.
-  - Desktop-only optional services: `services.ollama` (if Ollama should not run on laptop), `services.printing`/`avahi` if laptop doesn't need printing; move accordingly.
-  - Laptop-specific settings in `hosts/laptop/default.nix` (e.g. upower/power-profiles-daemon if desktop doesn't need them; keep if desktop uses).
-  - Decide opencode: install in HM common packages if useful on both, or keep desktop-only intentionally and document.
-  - Keep printing/avahi shareable unless you decide laptop doesn't need them; if moving, put in desktop host module.
+  - Moved `steam`, `gamescope`, and `hardware.graphics.enable32Bit = true` from `common.nix` to `hosts/desktop/default.nix` (gaming is desktop-only). `hardware.graphics.enable = true` stays common.
+  - Moved `opencode` from desktop-only systemPackages extra module into `home/packages.nix` (HM) using `inputs.opencode.packages.${pkgs.stdenv.hostPlatform.system}.default`, so both hosts get it; simplified flake desktop to `mkHost "desktop" [ ]`.
+  - `services.ollama`, `services.printing`, `services.avahi` remain in `common.nix`.
 - **Verify:**
-  - Both `nix build`; desktop switch; laptop switch when available.
-  - Desktop: `steam`, `gamescope` present (`which steam`, `which gamescope`).
-  - Laptop: `steam` and `gamescope` **not** in profile (`command -v steam` should be empty); build still clean.
-  - Check expected services (`systemctl status ollama` if moved, etc.).
+  - `nix flake check` + both builds pass.
+  - Evaluated: desktop `enable32Bit = true` + systemPackages steam/gamescope + HM opencode; laptop `enable32Bit = false`, no steam/gamescope, HM opencode present.
+  - Desktop switched; `opencode --version` = v2.6.6, `steam`/`gamescope` present. Laptop runtime **pending**.
 - **Commit:** `refactor: keep gaming packages desktop-only and split host config`
-- **Result:** `[ ] D` `[ ] L`
+- **Result:** `[x] D` `[ ] L` (laptop runtime pending)
 
 ### Step 13 — Steam proper integration (desktop only)
 - **Status:** `[ ]`
@@ -477,8 +474,9 @@ When a phase merges, update the issue and the status log with the PR number/merg
 | 2026-12-22 | 10 | Noctalia now systemd user service (`Restart=on-failure`, graphical-session target); removed niri spawn; desktop relogin verified active, one instance | `feat: manage noctalia with a systemd user service` |
 | 2026-12-22 | 10 (L) | Laptop switched to Phase 2 branch and verified noctalia service/shell working; **Phase 2 complete** | — |
 | 2026-12-22 | 11 | Deduped HM/system packages; moved user apps to `home/packages.nix`; desktop switched, commands/apps verified; laptop runtime pending | `refactor: move user applications to home-manager` |
+| 2026-12-22 | 12 | Gaming packages + 32-bit graphics moved to desktop host; opencode moved to common HM packages; printing/avahi/ollama stay common; desktop verified, laptop runtime pending | `refactor: keep gaming packages desktop-only and split host config` |
 | | | | |
 
 ## Next action
 
-- **Step 12** on branch `refactor/phase-3-packages`: move `steam`/`gamescope` and `hardware.graphics.enable32Bit = true` from `common.nix` to desktop-only host config (`hosts/desktop/default.nix`); split any host-specific services as decided (e.g. ollama); decide opencode placement; verify both builds, desktop switch, laptop build confirms no `steam`/`gamescope`; tick Step 12, commit + push.
+- **Step 13** on branch `refactor/phase-3-packages`: in `hosts/desktop/default.nix`, replace bare `pkgs.steam` with `programs.steam.enable = true;` (remove `steam` from systemPackages to avoid duplication; keep `gamescope` and `enable32Bit`); verify both builds + `nix flake check`, desktop switch + launch Steam + confirm laptop build has no Steam; tick Step 13, commit + push.

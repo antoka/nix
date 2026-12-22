@@ -37,7 +37,6 @@
   services.upower.enable = true;
 
   hardware.graphics.enable = true;
-  hardware.graphics.enable32Bit = true;
 
   # Configure console keymap
   console.keyMap = "dk-latin1";
@@ -73,8 +72,6 @@
     dosfstools
     ntfs3g
     exfatprogs
-    steam
-    gamescope
   ];
 
   fonts.packages = with pkgs; [

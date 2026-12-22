@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, inputs, ... }:
 
 {
   home.packages = with pkgs; [
@@ -21,6 +21,7 @@
     signal-desktop
     thunderbird
     vscode
+    inputs.opencode.packages.${pkgs.stdenv.hostPlatform.system}.default
     (python3.withPackages (
       python-pkgs: with python-pkgs; [
         libzim
