@@ -9,5 +9,12 @@
 
   programs.steam.enable = true;
 
+  services.sunshine = {
+    enable = true;
+    autoStart = true;
+    openFirewall = true;
+    capSysAdmin = true;
+  };
+
   environment.systemPackages = [ pkgs.gamescope ];
 }
