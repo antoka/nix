@@ -101,6 +101,11 @@
     enable = true;
   };
 
+  programs.appimage = {
+    enable = true;
+    binfmt = true;
+  };
+
   xdg.mime.defaultApplications = {
     "application/pdf" = "firefox.desktop";
   };
