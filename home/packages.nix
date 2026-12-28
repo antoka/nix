@@ -25,6 +25,7 @@ in
     signal-desktop
     thunderbird
     vscode
+    yt-dlp
     opencode
     (python3.withPackages (
       python-pkgs: with python-pkgs; [
