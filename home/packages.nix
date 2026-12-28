@@ -1,6 +1,7 @@
 { pkgs, ... }:
 
 let
+  cliamp = pkgs.callPackage ../modules/cliamp/package.nix { };
   opencode = pkgs.callPackage ../modules/opencode/package.nix { };
 in
 {
