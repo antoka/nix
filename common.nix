@@ -122,6 +122,15 @@
     drivers = [ pkgs.brlaser ];
   };
 
+  hardware.printers.ensurePrinters = [
+    {
+      name = "Brother_MFC_L3730CDN_series";
+      description = "Brother MFC-L3730CDN series";
+      deviceUri = "ipp://192.168.88.171/ipp/print";
+      model = "everywhere";
+    }
+  ];
+
   services.ollama = {
     enable = true;
     package = pkgs.ollama-vulkan;
